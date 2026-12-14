@@ -2,12 +2,12 @@
 
 A browser-first competitive first-person shooter project. This repository is intentionally separate from all other projects.
 
-## Current build — 0.1.0
+## Current build — 0.2.0
 - First-person camera and mouse-look controls
 - Mobile touch look, virtual movement stick, fire and reload controls
 - Industrial combat-training environment built with Three.js
 - First-person assault-rifle view model, recoil and muzzle flash
-- Tactical target silhouettes, hit detection, headshots, respawns and hit feedback
+- Tactical combatants with patrol/reposition behavior, incoming fire, damage feedback and respawns\n- Hit detection, headshots, scoring and kill feedback
 - Responsive HUD and pause/menu flow
 - Performance-aware renderer settings for touch devices
 
