@@ -37,7 +37,8 @@ sandbag:new THREE.MeshStandardMaterial({color:0x777565,roughness:1}),
 yellow:new THREE.MeshStandardMaterial({color:0xc39a4c,roughness:.72}),
 glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}),
 };
-const boxGeo = new THREE.BoxGeometry(1,1,1);\nconst worldSolids=[];
+const boxGeo = new THREE.BoxGeometry(1,1,1);
+const worldSolids=[];
 function box(x,y,z,sx,sy,sz,mat,shadow=true){
  const m=new THREE.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;
 }
