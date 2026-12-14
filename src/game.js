@@ -116,7 +116,8 @@ const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,
 const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
 
 // Target figures: grounded tactical silhouettes, neutral armor materials
-const targets=[];\nconst tracers=[];let redScore=0,playerRespawning=false;
+const targets=[];
+const tracers=[];let redScore=0,playerRespawning=false;
 const armorBlue=new THREE.MeshStandardMaterial({color:0x3b5158,roughness:.78});
 const armorDark=new THREE.MeshStandardMaterial({color:0x252e32,roughness:.72});
 const helmetMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.68});
@@ -173,7 +174,8 @@ function shoot(){
  setTimeout(()=>{muzzleFlash.intensity=0;flashMesh.visible=false},48);
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const meshes=targets.filter(t=>t.alive).flatMap(t=>t.hitMeshes);
- const hits=raycaster.intersectObjects(meshes,false);\n const blockers=raycaster.intersectObjects(worldSolids,false);
+ const hits=raycaster.intersectObjects(meshes,false);
+ const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
   if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score+=100;$('health').textContent=health;$('clock').dataset.kills=kills;document.querySelector('.blue-score').textContent=score/100;showToast(hit.userData.isHead?'HEADSHOT  +100':'TARGET ELIMINATED  +100')}
