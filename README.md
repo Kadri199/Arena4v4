@@ -18,7 +18,7 @@ Open the project through a local static web server (ES modules require HTTP):
 
 Then visit `http://localhost:8000`.
 
-GitHub Pages can host the client once Pages is enabled for the `main` branch.
+GitHub Pages can host the client. In repository Settings → Pages, choose **GitHub Actions** as the build and deployment source. The included workflow checks JavaScript syntax and deploys the site after each successful push to `main`.
 
 ## Controls
 - WASD: move
