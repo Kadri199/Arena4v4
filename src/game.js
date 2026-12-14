@@ -115,7 +115,7 @@ const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,
 const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
 
 // Target figures: grounded tactical silhouettes, neutral armor materials
-const targets=[];
+const targets=[];\nconst tracers=[];let redScore=0,playerRespawning=false;
 const armorBlue=new THREE.MeshStandardMaterial({color:0x3b5158,roughness:.78});
 const armorDark=new THREE.MeshStandardMaterial({color:0x252e32,roughness:.72});
 const helmetMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.68});
@@ -136,10 +136,23 @@ function createTarget(x,z,index){
   const leg=capsule(g,jointMat,.13,.48,side*.16,.48,0);leg.rotation.z=side*.035;limbs.push(leg);
   const boot=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.34),gunMat);boot.position.set(side*.16,.12,-.07);g.add(boot);
  }
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.36,.43,.18),armorBlue);pack.position.set(0,1.3,.2);g.add(pack);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.39,.48,.2),armorBlue);pack.position.set(0,1.31,.2);g.add(pack);
+ // Field equipment: segmented shoulder protection, belt pouches, knee guards and sling-mounted rifle.
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.145,10,8),armorBlue);shoulder.position.set(side*.39,1.48,0);shoulder.scale.set(1,.72,1);g.add(shoulder);
+  const knee=new THREE.Mesh(new THREE.BoxGeometry(.23,.2,.16),armorBlue);knee.position.set(side*.16,.43,-.105);g.add(knee);
+  const pouch=new THREE.Mesh(new THREE.BoxGeometry(.13,.17,.12),polymer);pouch.position.set(side*.2,1.02,-.2);g.add(pouch);
+  const bootToe=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.24),jointMat);bootToe.position.set(side*.16,.12,-.18);g.add(bootToe);
+ }
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.57,.11,.36),gunMat);belt.position.set(0,.91,0);g.add(belt);
+ const sling=new THREE.Mesh(new THREE.BoxGeometry(.045,.66,.045),edgeMat);sling.position.set(.17,1.34,.04);sling.rotation.z=-.3;g.add(sling);
+ const botRifle=new THREE.Group();botRifle.position.set(.13,1.12,-.32);botRifle.rotation.x=-.12;g.add(botRifle);
+ const botBody=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.48),gunMat);botRifle.add(botBody);
+ const botBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.34,8),edgeMat);botBarrel.rotation.x=Math.PI/2;botBarrel.position.z=-.36;botRifle.add(botBarrel);
+ const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0};
+ const target={group:g,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random()};
  targets.push(target);
  return target;
 }
@@ -162,7 +175,7 @@ function shoot(){
  const hits=raycaster.intersectObjects(meshes,false);
  if(hits.length){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score+=100;$('health').textContent=health;showToast(hit.userData.isHead?'HEADSHOT  +100':'TARGET ELIMINATED  +100');$('clock').dataset.kills=kills}
+  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score+=100;$('health').textContent=health;$('clock').dataset.kills=kills;document.querySelector('.blue-score').textContent=score/100;showToast(hit.userData.isHead?'HEADSHOT  +100':'TARGET ELIMINATED  +100')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
@@ -208,8 +221,34 @@ function update(dt){
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   if(fireHeld)shoot();
   for(const t of targets){
-   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true}
-   if(t.alive){t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.55+t.phase)*1.35;t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.42+t.phase)*.8;t.group.rotation.y=Math.sin(clock.elapsedTime*.35+t.phase)*.22}
+   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,t.group.position.y,t.baseZ);t.fireAt=performance.now()+1200}
+   if(!t.alive)continue;
+   const dx=camera.position.x-t.group.position.x,dz=camera.position.z-t.group.position.z;
+   const distance=Math.hypot(dx,dz);
+   // Combatants patrol, acquire the player, then reposition while maintaining a fighting distance.
+   if(distance<34&&distance>8){
+    const approach=distance>19?1:distance<13?-.45:0;
+    const strafe=Math.sin(clock.elapsedTime*1.15+t.phase)*.32;
+    const inv=1/Math.max(distance,.001);
+    t.group.position.x+=((dx*inv)*approach+(-dz*inv)*strafe)*dt*1.35;
+    t.group.position.z+=((dz*inv)*approach+(dx*inv)*strafe)*dt*1.35;
+   }else{
+    t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.5;
+    t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
+   }
+   t.group.rotation.y=Math.atan2(-dx,-dz);
+   if(distance<37&&performance.now()>t.fireAt&&!playerRespawning){
+    t.fireAt=performance.now()+1450+Math.random()*950;
+    const accuracy=THREE.MathUtils.clamp(.78-distance*.014,.25,.68);
+    if(Math.random()<accuracy){
+     health=Math.max(0,health-8);$('health').textContent=health;$('health-fill').style.width=health+'%';
+     $('damage-overlay').classList.add('active');setTimeout(()=>$('damage-overlay').classList.remove('active'),180);
+     if(health<=0&&!playerRespawning){
+      playerRespawning=true;showToast('YOU ARE DOWN — RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
+      setTimeout(()=>{camera.position.set(0,1.72,17);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false},1900);
+     }
+    }
+   }
   }
   timeLeft-=dt;if(timeLeft<0)timeLeft=600;
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
