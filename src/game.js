@@ -172,8 +172,8 @@ function shoot(){
  setTimeout(()=>{muzzleFlash.intensity=0;flashMesh.visible=false},48);
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const meshes=targets.filter(t=>t.alive).flatMap(t=>t.hitMeshes);
- const hits=raycaster.intersectObjects(meshes,false);
- if(hits.length){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
+ const hits=raycaster.intersectObjects(meshes,false);\n const blockers=raycaster.intersectObjects(worldSolids,false);
+ if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
   if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score+=100;$('health').textContent=health;$('clock').dataset.kills=kills;document.querySelector('.blue-score').textContent=score/100;showToast(hit.userData.isHead?'HEADSHOT  +100':'TARGET ELIMINATED  +100')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
