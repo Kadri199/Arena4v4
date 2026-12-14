@@ -37,9 +37,9 @@ sandbag:new THREE.MeshStandardMaterial({color:0x777565,roughness:1}),
 yellow:new THREE.MeshStandardMaterial({color:0xc39a4c,roughness:.72}),
 glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}),
 };
-const boxGeo = new THREE.BoxGeometry(1,1,1);
+const boxGeo = new THREE.BoxGeometry(1,1,1);\nconst worldSolids=[];
 function box(x,y,z,sx,sy,sz,mat,shadow=true){
- const m=new THREE.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;
+ const m=new THREE.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;
 }
 function cylinder(x,y,z,rt,rb,h,mat,segments=12){
  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
@@ -214,9 +214,21 @@ function update(dt){
   const sprint=keys.ShiftLeft||keys.ShiftRight;
   const speed=sprint?9.2:5.8;
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-  camera.position.addScaledVector(move,speed*dt);
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-53,53);
-  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-53,53);
+  const step=move.clone().multiplyScalar(speed*dt);
+  const radius=.43;
+  const canOccupy=(x,z)=>{
+   for(const solid of worldSolids){
+    const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
+    if(maxY<.05||minY>1.85)continue;
+    const halfX=solid.scale.x/2+radius,halfZ=solid.scale.z/2+radius;
+    if(Math.abs(x-solid.position.x)<halfX&&Math.abs(z-solid.position.z)<halfZ)return false;
+   }
+   return true;
+  };
+  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-53,53);
+  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-53,53);
+  if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
+  if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   camera.position.y=1.72;
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   if(fireHeld)shoot();
