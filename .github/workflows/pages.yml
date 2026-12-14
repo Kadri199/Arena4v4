@@ -46,6 +46,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # Give GitHub's artifact API a moment to index the Pages artifact.
+      - name: Wait for Pages artifact indexing
+        run: sleep 10
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
