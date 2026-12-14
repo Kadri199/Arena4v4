@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Arena4v4 — competitive browser FPS prototype">
+  <title>ARENA 4V4 — Combat Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="loading"><div class="loader-mark">A4</div><div class="loader-line"></div><p>INITIALIZING COMBAT SYSTEMS</p></div>
+  <div id="game-root"></div>
+  <div id="menu" class="overlay">
+    <div class="menu-noise"></div>
+    <header class="brand"><div class="brand-symbol">A<span>4</span></div><div><b>ARENA</b><small>TACTICAL COMBAT DIVISION</small></div></header>
+    <main class="menu-content">
+      <p class="eyebrow"><i></i> LIVE COMBAT PROTOTYPE / BUILD 001</p>
+      <h1>ENTER THE<br><em>ARENA.</em></h1>
+      <p class="menu-copy">Precision. Awareness. Control.<br>Train your aim in a high-intensity combat environment.</p>
+      <button id="deploy" class="deploy-button"><span>DEPLOY TO TRAINING</span><b>↗</b></button>
+      <div class="menu-meta"><span>MODE <b>COMBAT TRAINING</b></span><span>MAP <b>IRON DISTRICT</b></span><span>BUILD <b>0.1.0</b></span></div>
+    </main>
+    <div class="menu-right"><span>01</span><div></div><span>04</span></div>
+    <footer>ARENA4V4 <span>·</span> COMPETITIVE FPS PLATFORM</footer>
+  </div>
+  <div id="hud" class="hidden">
+    <div class="hud-top"><div class="match-label"><span class="live-dot"></span> TRAINING SESSION <small>IRON DISTRICT</small></div><div class="match-clock" id="clock">10:00</div><div class="team-score"><b class="blue-score">0</b><span>—</span><b class="red-score">0</b></div></div>
+    <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="hitmarker" class="hitmarker">×</div>
+    <div class="hud-bottom">
+      <div class="health-panel"><div class="health-icon">+</div><div><small>VITALS</small><strong id="health">100</strong></div><div class="health-bar"><i id="health-fill"></i></div></div>
+      <div class="controls-hint" id="controls-hint">WASD MOVE <span>·</span> MOUSE AIM <span>·</span> LMB FIRE <span>·</span> R RELOAD <span>·</span> SHIFT SPRINT</div>
+      <div class="weapon-panel"><div class="weapon-info"><small>ASSAULT RIFLE</small><b><span id="ammo">30</span><i>/</i><span id="reserve">120</span></b></div><div class="weapon-mark">AR<span>01</span></div></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="mobile-controls" id="mobile-controls">
+      <div id="joystick" class="joystick"><div class="joy-knob"></div></div>
+      <button id="mobile-fire" class="mobile-fire">FIRE</button>
+      <button id="mobile-reload" class="mobile-reload">↻</button>
+      <button id="mobile-sprint" class="mobile-sprint">RUN</button>
+    </div>
+    <div class="pause-hint">ESC <span>PAUSE</span></div>
+  </div>
+  <div id="pause" class="overlay hidden">
+    <div class="pause-card"><p class="eyebrow">COMBAT SESSION</p><h2>MISSION<br><em>PAUSED.</em></h2><button id="resume" class="deploy-button"><span>RESUME COMBAT</span><b>↗</b></button><button id="exit" class="text-button">RETURN TO MAIN MENU</button></div>
+  </div>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
