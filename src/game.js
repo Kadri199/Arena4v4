@@ -197,7 +197,7 @@ function update(dt){
  if(running&&!paused){
   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y;
   const side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
-  direction.set(side,0,forward).normalize();
+  direction.set(side,0,-forward).normalize();
   const sprint=keys.ShiftLeft||keys.ShiftRight;
   const speed=sprint?9.2:5.8;
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
