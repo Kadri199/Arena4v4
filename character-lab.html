@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>ARENA4V4 — Character Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1016;--panel:#111b24;--line:#263541;--muted:#91a0aa;--text:#edf3f6;--accent:#e2b66b;--cyan:#65c8d0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263744 0,#101a23 42%,#080d12 100%);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+header{height:72px;border-bottom:1px solid #293945;background:#0b1219d9;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,54px);gap:20px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.16em}.brand-mark{width:36px;height:36px;border:1px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-size:16px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600}
+header a{color:var(--accent);text-decoration:none;font-size:12px}
+main{max-width:1440px;margin:auto;padding:30px clamp(14px,3vw,40px) 48px}
+.eyebrow{color:var(--accent);font-size:10px;letter-spacing:.22em;font-weight:800;text-transform:uppercase}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.02;letter-spacing:-.04em;margin:8px 0}.intro{color:#aab7c0;max-width:720px;margin:10px 0 24px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:stretch}
+.viewer-shell{min-width:0;background:#0a1118;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;min-height:600px}
+#viewport{position:absolute;inset:0}#viewport canvas{display:block;width:100%;height:100%}
+.viewer-top{position:absolute;z-index:2;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;gap:12px}
+.pill{border:1px solid #344653;background:#101a22d9;border-radius:5px;padding:6px 9px;color:#c7d2d9;font-size:10px;letter-spacing:.12em}
+.viewer-bottom{position:absolute;z-index:2;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
+.hint{color:#8797a2;font-size:10px;background:#101a22d9;padding:7px 10px;border:1px solid #2a3a45;border-radius:5px}
+.panel{background:linear-gradient(160deg,#14212b,#0e171f);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0}
+.upload{border:1px dashed #536977;border-radius:8px;padding:18px 14px;text-align:center;background:#0c151d;cursor:pointer;transition:.2s}
+.upload:hover,.upload.drag{border-color:var(--accent);background:#17232b}
+.upload strong{display:block;margin:5px 0}.upload span{font-size:11px;color:var(--muted)}
+input[type=file]{display:none}
+button,select{font:inherit;color:var(--text);background:#1b2a35;border:1px solid #3a4c58;border-radius:6px;padding:10px 12px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:linear-gradient(120deg,#c99c51,#e7c37e);border:0;color:#14191d;font-weight:800}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+select{width:100%;background:#0d171f}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{padding:10px;background:#0b141c;border:1px solid #243541;border-radius:6px}.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:var(--muted);letter-spacing:.13em;text-transform:uppercase}
+.status{font-size:11px;color:var(--muted);min-height:34px;overflow-wrap:anywhere}.status.good{color:#85d4b1}.status.bad{color:#ff9b8c}
+.license{font-size:11px;color:#9aa9b2;border-top:1px solid var(--line);padding-top:14px}.license a{color:var(--cyan)}
+footer{margin-top:18px;color:#778792;font-size:10px;letter-spacing:.1em;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.viewer-shell{min-height:min(68vh,600px)}.panel{display:grid;grid-template-columns:1fr 1fr}.panel h2,.upload,.status,.license{grid-column:1/-1}}
+@media(max-width:540px){header{height:60px}.brand{font-size:12px}.panel{display:flex}.viewer-shell{min-height:54vh}.viewer-bottom{align-items:start;flex-direction:column}.stats{grid-template-columns:repeat(4,1fr)}.stat{padding:8px 6px}.stat b{font-size:16px}.stat span{font-size:8px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header><div class="brand"><div class="brand-mark">A4</div><div>ARENA4V4<small>CHARACTER QUALITY LAB</small></div></div><a href="./index.html">← BACK TO ARENA</a></header>
+<main>
+<div class="eyebrow">ASSET VALIDATION / STAGE 01</div>
+<h1>Character Lab.</h1>
+<p class="intro">Inspect a real GLB before it enters the game. Check its proportions, materials, skeleton and animation clips in a separate test space — nothing here changes the live Arena4v4 build.</p>
+<div class="layout">
+<section class="viewer-shell">
+<div id="viewport"></div>
+<div class="viewer-top"><span class="pill">3D ASSET PREVIEW</span><span class="pill" id="model-name">NO MODEL LOADED</span></div>
+<div class="viewer-bottom"><span class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · RIGHT-DRAG TO PAN</span><span class="hint" id="pose-label">WAITING FOR GLB</span></div>
+</section>
+<aside class="panel">
+<h2>Load character</h2>
+<label class="upload" id="dropzone" for="file">
+<div style="font-size:26px;color:var(--accent)">＋</div><strong>Choose a GLB file</strong><span>or drag and drop it here<br>File stays on your device</span>
+</label>
+<input id="file" type="file" accept=".glb,model/gltf-binary">
+<div class="field"><label for="animation">Animation clip</label><select id="animation" disabled><option>Load a rigged GLB first</option></select></div>
+<div class="controls"><button id="play" disabled>Ⅱ Pause</button><button id="reset" disabled>↺ Reset view</button></div>
+<div class="stats">
+<div class="stat"><b id="triangles">—</b><span>Triangles</span></div>
+<div class="stat"><b id="bones">—</b><span>Bones</span></div>
+<div class="stat"><b id="materials">—</b><span>Materials</span></div>
+<div class="stat"><b id="clips">—</b><span>Clips</span></div>
+</div>
+<div class="status" id="status">Ready. Load a GLB character to inspect it.</div>
+<div class="license">For realistic, rigged human characters, try <a href="https://ara3dgen.com/" target="_blank" rel="noopener">Ara 3D Gen</a>. It advertises CC0 character data, Mixamo-compatible rigging, shooter animations and GLB export. Review the asset and license details before shipping.</div>
+</aside>
+</div>
+<footer><span>ARENA4V4 · CHARACTER PIPELINE</span><span>ISOLATED TEST PAGE · NO GAMEPLAY FILES MODIFIED</span></footer>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const viewport = $('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b141c);
+const camera = new THREE.PerspectiveCamera(38,1,.05,100);
+camera.position.set(3.4,2.2,4.8);
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewport.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.9,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.minDistance=1.2;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xdce9f4,0x27333c,2.0));
+const key = new THREE.DirectionalLight(0xffe4c0,3.2);key.position.set(-3,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const fill = new THREE.DirectionalLight(0x8ab9d7,1.35);fill.position.set(4,3,-4);scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff,1.5);rim.position.set(0,4,-5);scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0x1b2831,roughness:.92}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.015;floor.receiveShadow=true;scene.add(floor);
+const grid = new THREE.GridHelper(6,24,0x52616b,0x293943);grid.position.y=.002;scene.add(grid);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(.72,.008,8,80),new THREE.MeshBasicMaterial({color:0xb68d4c,transparent:true,opacity:.75}));ring.rotation.x=Math.PI/2;ring.position.y=.008;scene.add(ring);
+let model=null,mixer=null,action=null,clips=[],playing=true,blobUrl=null;
+function setStatus(message,type=''){ $('status').textContent=message;$('status').className='status '+type; }
+function resetCamera(){camera.position.set(3.4,2.2,4.8);controls.target.set(0,.9,0);controls.update();}
+function updateStats(root,animations){
+ let tri=0,boneSet=new Set(),materialSet=new Set();
+ root.traverse(o=>{
+  if(o.isMesh){const g=o.geometry;tri+=g.index?g.index.count/3:(g.attributes.position?.count||0)/3;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materialSet.add(m);}
+  if(o.isSkinnedMesh&&o.skeleton)for(const b of o.skeleton.bones)boneSet.add(b);
+ });
+ $('triangles').textContent=Math.round(tri).toLocaleString();
+ $('bones').textContent=boneSet.size.toString();
+ $('materials').textContent=materialSet.size.toString();
+ $('clips').textContent=animations.length.toString();
+}
+function chooseClip(index){
+ if(!mixer||!clips.length)return;
+ if(action){action.stop();action=null;}
+ const clip=clips[index];if(!clip)return;
+ action=mixer.clipAction(clip);action.reset().fadeIn(.18).play();
+ $('pose-label').textContent=clip.name.toUpperCase();
+ $('play').textContent='Ⅱ Pause';playing=true;
+}
+function install(gltf,file){
+ if(model){scene.remove(model);model.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+ model=gltf.scene;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;}}}});
+ const box=new THREE.Box3().setFromObject(model);
+ const size=box.getSize(new THREE.Vector3());
+ const center=box.getCenter(new THREE.Vector3());
+ const scale=1.8/Math.max(size.y,.001);
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+ scene.add(model);
+ clips=gltf.animations||[];
+ mixer=clips.length?new THREE.AnimationMixer(model):null;
+ const select=$('animation');select.innerHTML='';
+ if(clips.length){clips.forEach((clip,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=clip.name||'Animation '+(i+1);select.appendChild(option);});select.disabled=false;
+  const preferred=clips.findIndex(c=>/idle|stand/i.test(c.name));select.value=String(preferred>=0?preferred:0);chooseClip(Number(select.value));
+ }else{const option=document.createElement('option');option.textContent='No animation clips found';select.appendChild(option);select.disabled=true;$('pose-label').textContent='STATIC MODEL';}
+ $('play').disabled=!clips.length;$('play').textContent='Ⅱ Pause';$('reset').disabled=false;
+ $('model-name').textContent=file.name.toUpperCase().slice(0,30);
+ updateStats(model,clips);resetCamera();
+ setStatus('Loaded successfully. Check the skeleton count and test every animation before using this asset in combat.','good');
+}
+function loadFile(file){
+ if(!file)return;
+ if(!/\.glb$/i.test(file.name)){setStatus('Please choose a binary .glb file. For this lab, export GLB rather than a multi-file glTF folder.','bad');return;}
+ setStatus('Loading '+file.name+'…');
+ if(blobUrl)URL.revokeObjectURL(blobUrl);
+ blobUrl=URL.createObjectURL(file);
+ const loader=new GLTFLoader();
+ loader.load(blobUrl,gltf=>{try{install(gltf,file);}catch(error){console.error(error);setStatus('The model loaded, but setup failed: '+error.message,'bad');}},event=>{if(event.total)setStatus('Loading '+Math.round(event.loaded/event.total*100)+'%…');},error=>{console.error(error);setStatus('Could not read this GLB. Check that it is a valid glTF 2.0 binary file.','bad');});
+}
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+$('animation').addEventListener('change',e=>chooseClip(Number(e.target.value)));
+$('play').addEventListener('click',()=>{if(!action)return;if(playing){action.paused=true;$('play').textContent='▶ Play';playing=false;}else{action.paused=false;$('play').textContent='Ⅱ Pause';playing=true;}});
+$('reset').addEventListener('click',resetCamera);
+const drop=$('dropzone');
+for(const eventName of ['dragenter','dragover'])drop.addEventListener(eventName,e=>{e.preventDefault();drop.classList.add('drag');});
+for(const eventName of ['dragleave','drop'])drop.addEventListener(eventName,e=>{e.preventDefault();drop.classList.remove('drag');});
+drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);}
+animate();
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(viewport);resize();
+</script>
+</body>
+</html>
