@@ -164,13 +164,15 @@ function landingSurfaceAt(x,z,fromFeet,toFeet){
   const custom=JSON.parse(localStorage.getItem('arena4v4-custom-map-v1')||'[]');
   for(const o of custom){
    if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))continue;
-   const x=o.x*2,z=o.z*2,r=o.rotation||0;
-   if(o.kind==='wall')wall(x,z,14,8,2,true,r);
-   else if(o.kind==='truck')cargoTruck(x,z,r,truckPaint);
-   else if(o.kind==='barrel')bigBarrel(x,z,r);
-   else if(o.kind==='platform')addJumpPlatform(x,z,8,7,2.4,blueGreyFinish);
-   else if(o.kind==='ramp')addRamp(x,z,6,10,2.2,r);
-   else if(o.kind==='tank')storageTank(x,z,2.1,7);
+   try{
+    const x=o.x*2,z=o.z*2,r=Number.isFinite(o.rotation)?o.rotation:0;
+    if(o.kind==='wall')wall(x,z,14,8,2,true,r);
+    else if(o.kind==='truck')cargoTruck(x,z,r,truckPaint);
+    else if(o.kind==='barrel')bigBarrel(x,z);
+    else if(o.kind==='platform')addJumpPlatform(x,z,8,7,2.4,machineMat);
+    else if(o.kind==='ramp')addRamp(x,z,6,10,2.2,r);
+    else if(o.kind==='tank')storageTank(x,z,2.1,7);
+   }catch(objectError){console.warn('Skipped invalid custom map object:',o.kind,objectError)}
   }
  }catch(e){console.warn('Custom map layout could not be loaded',e)}
 // Weapon view model — compact, detailed rifle silhouette
