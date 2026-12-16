@@ -278,9 +278,21 @@ function createTarget(x,z,index){
  return target;
 }
 [[-20,48],[0,48],[20,48],[-24,-49],[-8,-49],[8,-49],[24,-49]].forEach((p,i)=>createTarget(p[0],p[1],i));
-characterLoadPromise=Promise.all([loadTeamCharacter('blue'),loadTeamCharacter('red')]);
+// Fast startup: load the smaller blue character set first so the player can deploy
+// without waiting for the larger red GLB. Red characters finish loading in the background.
+characterLoadPromise=loadTeamCharacter('blue').then(async blueReady=>{
+ if(!blueReady)return false;
+ charactersReady=true;
+ $('deploy').disabled=false;
+ const loading=$('loading');
+ if(loading){loading.style.opacity='0';setTimeout(()=>loading.remove(),350);}
+ loadTeamCharacter('red').then(redReady=>{
+  if(!redReady)console.warn('Red character model is still unavailable; fallback characters remain active.');
+ });
+ return true;
+});
 $('deploy').disabled=true;
-const loadingText=$('loading')?.querySelector('p');if(loadingText)loadingText.textContent='LOADING PLAYER CHARACTERS · PLEASE WAIT';
+const loadingText=$('loading')?.querySelector('p');if(loadingText)loadingText.textContent='LOADING PLAYER CHARACTERS · FAST START';
 const raycaster=new THREE.Raycaster();raycaster.far=100;
 const sightRaycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
@@ -720,12 +732,9 @@ function update(dt){
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight)});
-characterLoadPromise.then(results=>{
- if(results.every(Boolean)){
-  charactersReady=true;$('deploy').disabled=false;
-  const loading=$('loading');if(loading){loading.style.opacity='0';setTimeout(()=>loading.remove(),550);}
- }else{
-  const p=$('loading')?.querySelector('p');if(p)p.textContent='CHARACTER DOWNLOAD FAILED · CHECK CONNECTION AND RELOAD';
+characterLoadPromise.then(ready=>{
+ if(!ready){
+  const p=$('loading')?.querySelector('p');if(p)p.textContent='PLAYER CHARACTER DOWNLOAD FAILED · CHECK CONNECTION AND RELOAD';
   const retry=document.createElement('button');retry.textContent='RETRY';retry.onclick=()=>location.reload();Object.assign(retry.style,{padding:'12px 22px',background:'#d9a84f',border:0,fontWeight:700,cursor:'pointer'});$('loading')?.appendChild(retry);
  }
 });
