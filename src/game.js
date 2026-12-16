@@ -68,116 +68,79 @@ function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);
 function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);arenaCollisionObjects.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
 function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+// Floor dimensions exactly match the 2D editor bounds (54 × 62 metres).
 box(0,-.3,0,108,.6,124,mats.ground);
 const grid=new THREE.GridHelper(54,54,0x818b86,0x818b86);grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.075;scene.add(grid);
-const brickFinish=new THREE.MeshStandardMaterial({color:0xb0a18a,map:makeBrickTexture(),roughness:.98}),plasterFinish=new THREE.MeshStandardMaterial({color:0xaaa99c,map:makePlasterTexture(),roughness:.98}),oliveFinish=new THREE.MeshStandardMaterial({color:0x687364,roughness:.96}),rustFinish=new THREE.MeshStandardMaterial({color:0x78675a,roughness:.96}),blueGreyFinish=new THREE.MeshStandardMaterial({color:0x52636a,roughness:.9});
-const wallFinishes=[brickFinish,plasterFinish,oliveFinish,rustFinish,blueGreyFinish],wallCaps=[mats.metal,mats.yellow,oliveFinish];let wallIndex=0;
-function wall(x,z,length,height=8,thickness=1.5,alongX=true,rotation=0){const finish=wallFinishes[wallIndex++%wallFinishes.length],m=box(x,height/2,z,alongX?length:thickness,height,alongX?thickness:length,finish);m.rotation.y=rotation;const cap=box(x,height+.12,z,alongX?length+.22:thickness+.22,.24,alongX?thickness+.22:length+.22,wallCaps[wallIndex%wallCaps.length],false);cap.rotation.y=rotation;return m;}
-function diagonalWall(x,z,length,height=8,thickness=1.5,angle=Math.PI/4){return wall(x,z,length,height,thickness,true,angle);}
-function addRamp(x,z,width,length,height,rotation=0){const m=visualBox(x,height/2,z,width,.18,length,mats.concrete);m.rotation.set(Math.atan2(height,length),rotation,0);walkableRamps.push({x:x*.5,z:z*.5,width:width*.5,length:length*.5,height:height*.5,rotation});return m;}
-function groundHeightAt(x,z){let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;}
+const wallFinish=new THREE.MeshStandardMaterial({color:0x8f8a7d,roughness:.96});
+const wallCap=new THREE.MeshStandardMaterial({color:0x39474b,metalness:.55,roughness:.5});
+const machineMat=new THREE.MeshStandardMaterial({color:0x465258,metalness:.62,roughness:.58});
+const machineAccent=new THREE.MeshStandardMaterial({color:0xb47b37,metalness:.48,roughness:.55});
+const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78});
+const truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72});
+const truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28});
+const rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
+const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
+const walkableRamps=[],jumpSurfaces=[];
+function wall(x,z,rotation=0){
+ const body=box(x,4,z,14,8,2.4,wallFinish);body.rotation.y=rotation;
+ const cap=box(x,8.12,z,14.3,.24,2.7,wallCap);cap.rotation.y=rotation;return body;
+}
+function addRamp(x,z,width,length,height,rotation=0){
+ const m=visualBox(x,height/2,z,width,.18,length,mats.concrete);m.rotation.set(Math.atan2(height,length),rotation,0);
+ walkableRamps.push({x:x*.5,z:z*.5,width:width*.5,length:length*.5,height:height*.5,rotation});return m;
+}
+function groundHeightAt(x,z){
+ let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;
+ if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;
+}
 function addJumpPlatform(x,z,width,depth,sourceHeight,mat=machineMat){
- const h=sourceHeight*.5,m=visualBox(x,sourceHeight/2,z,width,sourceHeight,depth,mat);
- arenaCollisionObjects.push(m);
- jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});
- return m;
+ const h=sourceHeight*.5,m=box(x,sourceHeight/2,z,width,sourceHeight,depth,mat);
+ jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});return m;
 }
 function jumpSurfaceAt(x,z,feetY){
- let top=-Infinity;
- for(const p of jumpSurfaces)if(Math.abs(p.top-feetY)<.22&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
- return top;
+ let top=-Infinity;for(const p of jumpSurfaces)if(Math.abs(p.top-feetY)<.22&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);return top;
 }
 function landingSurfaceAt(x,z,fromFeet,toFeet){
- let top=-Infinity;
- for(const p of jumpSurfaces)if(p.top<=fromFeet+.12&&p.top>=toFeet&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
- return top;
+ let top=-Infinity;for(const p of jumpSurfaces)if(p.top<=fromFeet+.12&&p.top>=toFeet&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);return top;
 }
-// Rebalanced half-size arena: broad lanes, spaced cover, and clear warehouse entrances.
- // Perimeter walls are split into short sections, leaving 9m+ passages on every side.
- wall(-34,-60,32,9,2,false);wall(34,-60,32,9,2,false);
- wall(-34,60,32,9,2,false);wall(34,60,32,9,2,false);
- wall(-52,-38,30,9,2,true);wall(-52,38,30,9,2,true);
- wall(52,-38,30,9,2,true);wall(52,38,30,9,2,true);
- // Four isolated diagonal cover pieces; the middle of the map remains open.
- for(const sx of [-1,1])for(const sz of [-1,1]){
-  diagonalWall(sx*43,sz*15,15,8.5,2,sx===sz?Math.PI/4:-Math.PI/4);
+function cargoTruck(x,z,rotation=0){
+ const world=(px,pz)=>[x+px*Math.cos(rotation)+pz*Math.sin(rotation),z-px*Math.sin(rotation)+pz*Math.cos(rotation)];
+ const base=colliderBox(x,.72,z,18,1.44,6.8);base.rotation.y=rotation;
+ const cargo=colliderBox(x-2.2,3.05,z,11.2,4.1,6.5);cargo.rotation.y=rotation;
+ const cab=colliderBox(x+7,2.45,z,4.2,3.1,6.5);cab.rotation.y=rotation;
+ const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),o=visualBox(wx,py,wz,sx,sy,sz,mat);o.rotation.y=rotation;return o;};
+ add(0,1,0,18,1.5,6.8,truckPaint);add(-2.2,3.05,0,11.2,4.1,6.5,truckPaint);add(7,2.45,0,4.2,3.1,6.5,truckCab);
+ add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);
+ for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82);
+  const w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;
+  const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}
+ add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);
+}
+function bigBarrel(x,z){
+ colliderBox(x,2.2,z,2.4,4.4,2.4);cylinder(x,2.2,z,1.2,1.2,4.4,barrelMat,20);
+ for(const y of [.18,4.12])cylinder(x,y,z,1.3,1.3,.16,mats.metal,20);
+ cylinder(x,4.34,z,1.05,1.05,.12,mats.darkConcrete,20);
+}
+function storageTank(x,z){
+ colliderBox(x,4.5,z,5.6,9,5.6);cylinder(x,4.5,z,2.8,2.8,9,machineMat,24);
+ cylinder(x,9.08,z,3,3,.22,machineAccent,24);cylinder(x,9.25,z,2.1,2.1,.18,mats.metal,24);
+}
+// The saved 2D editor layout is the ONLY source of battlefield obstacles.
+try{
+ const custom=JSON.parse(localStorage.getItem('arena4v4-custom-map-v1')||'[]');
+ if(Array.isArray(custom))for(const o of custom){
+  if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))continue;
+  const x=o.x*2,z=o.z*2,r=Number.isFinite(o.rotation)?o.rotation:0;
+  try{
+   if(o.kind==='wall')wall(x,z,r);
+   else if(o.kind==='truck')cargoTruck(x,z,r);
+   else if(o.kind==='barrel')bigBarrel(x,z);
+   else if(o.kind==='platform')addJumpPlatform(x,z,8,7,2.4,machineMat);
+   else if(o.kind==='ramp')addRamp(x,z,6,10,2.2,r);
+   else if(o.kind==='tank')storageTank(x,z);
+  }catch(objectError){console.warn('Skipped invalid custom map object:',o.kind,objectError)}
  }
- // Central warehouse: only two long side walls and corner posts.
- // Both ends stay completely open for wide entry/exit routes.
- wall(-15,0,20,9,1.8,false);wall(15,0,20,9,1.8,false);
- for(const x of [-15,15])for(const z of [-10,10])box(x,4.6,z,2.2,9.2,2.2,blueGreyFinish);
- // Roof structure is overhead and does not obstruct movement through the building.
- for(const z of [-9,0,9])visualBox(0,10.2,z,31,.65,1.2,mats.metal);
- // Industrial machinery is set against the outer sides, leaving a 5m central aisle.
- const machineMat=new THREE.MeshStandardMaterial({color:0x465258,metalness:.62,roughness:.58}),machineAccent=new THREE.MeshStandardMaterial({color:0xb47b37,metalness:.48,roughness:.55});
- function industrialMachine(x,z,rotation=0){
-  const base=box(x,1.45,z,5.2,2.9,2.8,machineMat);base.rotation.y=rotation;
-  const top=box(x,3.05,z,5.4,.3,3,machineAccent);top.rotation.y=rotation;
-  for(const px of [-1.8,-.6,.6,1.8]){const pipe=box(x+px,3.8,z,.34,1.1,.42,mats.metal);pipe.rotation.y=rotation;}
- }
- industrialMachine(-10,-3,.04);industrialMachine(10,3,-.04);
- function storageTank(x,z,radius=1.35,height=6){
-  colliderBox(x,height/2,z,radius*2,height,radius*2);
-  cylinder(x,height/2,z,radius,radius,height,machineMat,20);
-  cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);
-  cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);
- }
- storageTank(-10,7,1.25,6);storageTank(10,-7,1.25,6);
- // Four large cargo trucks occupy separated diagonal bays, with open lanes around each.
- const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
- function cargoTruck(x,z,rotation=0,paint=truckPaint){
-  const world=(px,pz)=>[x+px*Math.cos(rotation)+pz*Math.sin(rotation),z-px*Math.sin(rotation)+pz*Math.cos(rotation)];
-  const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;
-  const cargoCollider=colliderBox(x-2.2,3.05,z,11.2,4.1,6.5);cargoCollider.rotation.y=rotation;
-  const cabCollider=colliderBox(x+7,2.45,z,4.2,3.1,6.5);cabCollider.rotation.y=rotation;
-  const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};
-  add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);
-  add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);
-  for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){
-   const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82);
-   const w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;
-   const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;
-  }
-  add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);
-  // A ramp is aligned with the cargo side, not across a player lane.
-  addRamp(x+Math.sin(rotation)*7.2,z+Math.cos(rotation)*7.2,5,11,2,rotation);
- }
- cargoTruck(-39,-36,.16,truckPaint);cargoTruck(39,36,-.16,truckCab);
- cargoTruck(-39,36,-.16,truckCab);cargoTruck(39,-36,.16,truckPaint);
- // Truck roofs are solid; raised climbing routes are separate platforms.
- // Three-step jump routes in the four open quadrants. Each step is within a short jump.
- for(const sx of [-1,1])for(const sz of [-1,1]){
-  addJumpPlatform(sx*31,sz*24,8,7,1.2,oliveFinish);
-  addJumpPlatform(sx*25,sz*19,7,6,2.4,blueGreyFinish);
-  addJumpPlatform(sx*19,sz*14,7,6,3.6,rustFinish);
- }
- // Large barrels are placed as small pairs near the outside edge, away from trucks.
- const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
- function bigBarrel(x,z){
-  const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);
-  cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);
-  for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);
-  cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);
- }
- for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*49,sz*52);bigBarrel(sx*46,sz*47);}
- // One clear, low service ramp at the warehouse entrance.
- addRamp(0,0,4,10,1.5,0);
- // Apply user-designed objects from the 2D home-page map maker.
- try{
-  const custom=JSON.parse(localStorage.getItem('arena4v4-custom-map-v1')||'[]');
-  for(const o of custom){
-   if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))continue;
-   try{
-    const x=o.x*2,z=o.z*2,r=Number.isFinite(o.rotation)?o.rotation:0;
-    if(o.kind==='wall')wall(x,z,14,8,2,true,r);
-    else if(o.kind==='truck')cargoTruck(x,z,r,truckPaint);
-    else if(o.kind==='barrel')bigBarrel(x,z);
-    else if(o.kind==='platform')addJumpPlatform(x,z,8,7,2.4,machineMat);
-    else if(o.kind==='ramp')addRamp(x,z,6,10,2.2,r);
-    else if(o.kind==='tank')storageTank(x,z,2.1,7);
-   }catch(objectError){console.warn('Skipped invalid custom map object:',o.kind,objectError)}
-  }
- }catch(e){console.warn('Custom map layout could not be loaded',e)}
+}catch(e){console.warn('Custom map layout could not be loaded',e)}
 // Weapon view model — compact, detailed rifle silhouette
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.43,-.20,-.50);weapon.rotation.set(-.025,-.035,0);
 const gunMat=new THREE.MeshStandardMaterial({color:0x20282d,metalness:.82,roughness:.34});
