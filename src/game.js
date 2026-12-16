@@ -372,7 +372,7 @@ let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 let isSliding=false,slideUntil=0,slideCooldown=0,slideDirection=new THREE.Vector3();
 let selectedWeapon='rifle',sniperAmmo=5,sniperReserve=25,isAiming=false;
 const defaultFov=camera.fov;
-const sniperWeapon=new THREE.Group();camera.add(sniperWeapon);sniperWeapon.position.set(.34,-.30,-.67);
+const sniperWeapon=new THREE.Group();sniperWeapon.visible=false;camera.add(sniperWeapon);sniperWeapon.position.set(.34,-.30,-.67);
 gunBox(sniperWeapon,0,0,0,.15,.16,.82,gunMat);gunBox(sniperWeapon,0,-.11,.16,.11,.19,.25,polymer);
 const sniperBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.72,12),gunMat);sniperBarrel.rotation.x=Math.PI/2;sniperBarrel.position.set(0,.015,-.55);sniperWeapon.add(sniperBarrel);
 const sniperScope=new THREE.Group();sniperScope.position.set(0,.17,-.13);sniperWeapon.add(sniperScope);
