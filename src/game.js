@@ -12,7 +12,7 @@ const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, 0.08, 260
 camera.position.set(0,1.72,23);
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({antialias:!isTouch, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.25:1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.0:1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = !isTouch;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -25,7 +25,7 @@ scene.add(new THREE.HemisphereLight(0xdce8ed,0x424b4d,2.0));
 const sun = new THREE.DirectionalLight(0xffe5bd,3.0);
 sun.position.set(-32,55,24);
 sun.castShadow = !isTouch;
-sun.shadow.mapSize.set(1024,1024);
+sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;
 scene.add(sun);
 
@@ -64,6 +64,18 @@ glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}
 const boxGeo = new THREE.BoxGeometry(1,1,1);
 const ARENA_SCALE=.5;
 const arenaCollisionObjects=[],walkableRamps=[],jumpSurfaces=[];
+const DEFAULT_ARENA=[
+ {kind:'wall',x:-24,z:-18,rotation:Math.PI/2},{kind:'wall',x:-24,z:-6,rotation:Math.PI/2},{kind:'wall',x:-24,z:6,rotation:Math.PI/2},{kind:'wall',x:-24,z:18,rotation:Math.PI/2},
+ {kind:'wall',x:24,z:-18,rotation:Math.PI/2},{kind:'wall',x:24,z:-6,rotation:Math.PI/2},{kind:'wall',x:24,z:6,rotation:Math.PI/2},{kind:'wall',x:24,z:18,rotation:Math.PI/2},
+ {kind:'wall',x:-17,z:-28},{kind:'wall',x:-5,z:-28},{kind:'wall',x:7,z:-28},{kind:'wall',x:19,z:-28},
+ {kind:'wall',x:-17,z:28},{kind:'wall',x:-5,z:28},{kind:'wall',x:7,z:28},{kind:'wall',x:19,z:28},
+ {kind:'truck',x:-10,z:-9,rotation:0},{kind:'truck',x:10,z:9,rotation:Math.PI},
+ {kind:'platform',x:-12,z:5,rotation:0},{kind:'platform',x:12,z:-5,rotation:0},
+ {kind:'ramp',x:-12,z:8,rotation:0},{kind:'ramp',x:12,z:-8,rotation:Math.PI},
+ {kind:'tank',x:-18,z:0,rotation:0},{kind:'tank',x:18,z:0,rotation:0},
+ {kind:'barrel',x:-5,z:-2,rotation:0},{kind:'barrel',x:5,z:2,rotation:0},
+ {kind:'barrel',x:-17,z:-14,rotation:0},{kind:'barrel',x:17,z:14,rotation:0}
+];
 function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);arenaCollisionObjects.push(m);return m;}
 function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);arenaCollisionObjects.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
@@ -127,7 +139,7 @@ function storageTank(x,z){
 }
 // The saved 2D editor layout is the ONLY source of battlefield obstacles.
 try{
- const custom=JSON.parse(localStorage.getItem('arena4v4-custom-map-v1')||'[]');
+ const raw=localStorage.getItem('arena4v4-custom-map-v1'),custom=raw===null?DEFAULT_ARENA:JSON.parse(raw);
  if(Array.isArray(custom))for(const o of custom){
   if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))continue;
   const x=o.x*2,z=o.z*2,r=Number.isFinite(o.rotation)?o.rotation:0;
@@ -597,11 +609,11 @@ function moveBotToward(t,gx,gz,speed,dt){
  if(distance<.22){t.isMoving=false;return false;}
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
  // Do not demand a long clear corridor: narrow doorways and cover gaps must remain traversable.
- for(let i=-32;i<=32;i++){
+ for(let i=-9;i<=9;i++){
   const angle=desired+i*(Math.PI/48),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
   for(let probe=.2;probe<=1.35;probe+=.15)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
   if(!clear)continue;
-  const travel=Math.min(speed*dt,distance,.72),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
+  const travel=Math.min(speed*dt,distance,.5),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
   const cost=remaining+Math.abs(i)*(speed*dt*.10)+turn*.07;
   if(cost<bestCost){bestCost=cost;best={vx,vz,angle}}
@@ -622,7 +634,7 @@ function moveBotToward(t,gx,gz,speed,dt){
     if(escape)break;
    }
    if(escape){
-    const step=Math.min(speed*dt,.42,Math.hypot(escape.x-x,escape.z-z));
+    const step=Math.min(speed*dt,.32,Math.hypot(escape.x-x,escape.z-z));
     const ex=(escape.x-x),ez=(escape.z-z),len=Math.max(.001,Math.hypot(ex,ez));
     t.group.position.x+=ex/len*step;t.group.position.z+=ez/len*step;
     t.navHeading=escape.angle;t.group.rotation.y=Math.atan2(-ex,-ez);t.isMoving=step>.015;
@@ -631,7 +643,7 @@ function moveBotToward(t,gx,gz,speed,dt){
   }
   return false;
  }
- t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance,.72);
+ t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance,.5);
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
 function lateralXFallback(t,strafe,vx,vz){return -vz*strafe*.9;}
@@ -731,7 +743,7 @@ function update(dt){
    if(fleeEnemyGrenade(t,dt)){if(t.mixer)t.mixer.update(dt);continue;}
    // Combat priority: acquire the nearest enemy in a full scan, provided hard cover does not block line of sight.
    if(performance.now()>=t.nextSense){
-    t.nextSense=performance.now()+85;
+    t.nextSense=performance.now()+150;
     t.sightTarget=null;t.sightPlayer=false;
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
     let nearest=Infinity,nearestBlocked=null,nearestBlockedDistance=Infinity,blockedPlayer=false;
@@ -851,7 +863,7 @@ function update(dt){
  weapon.rotation.x=-.025+recoil*.8;
  if(grenadeHeld){heldGrenade.rotation.z=-.25+Math.sin(clock.elapsedTime*3)*.025;}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.025);update(dt);renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight)});
 characterLoadPromise.then(ready=>{
