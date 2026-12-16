@@ -178,7 +178,6 @@ function triggerMuzzle(effect){
  effect.light.intensity=3.6;effect.flash.visible=true;effect.core.material.opacity=1;
  setTimeout(()=>{effect.light.intensity=0;effect.flash.visible=false;effect.core.material.opacity=0;},65);
 }
-const sniperMuzzle=addMuzzleEffect(sniperWeapon,-.94);
 
 // Hand-held grenade, red ballistic preview lane and thrown grenade projectiles.
 const heldGrenade=new THREE.Group();heldGrenade.position.set(.30,-.27,-.48);heldGrenade.rotation.set(.2,.1,-.25);camera.add(heldGrenade);
@@ -482,6 +481,7 @@ const sniperScope=new THREE.Group();sniperScope.position.set(0,.17,-.13);sniperW
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,16),gunMat);scopeTube.rotation.x=Math.PI/2;sniperScope.add(scopeTube);
 for(const z of [-.19,0]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.078,.012,8,20),edgeMat);ring.position.z=z;sniperScope.add(ring);}
 gunBox(sniperWeapon,0,-.20,.08,.08,.18,.14,polymer);
+const sniperMuzzle=addMuzzleEffect(sniperWeapon,-.94);
 const scopeOverlay=document.createElement('div');scopeOverlay.id='sniper-scope-overlay';scopeOverlay.innerHTML='<div class="scope-ring"></div><i class="scope-v"></i><i class="scope-h"></i><b class="scope-center"></b>';
 Object.assign(scopeOverlay.style,{position:'fixed',inset:'0',zIndex:'30',display:'none',pointerEvents:'none',background:'radial-gradient(circle,transparent 0 34%,rgba(0,0,0,.88) 35% 100%)'});
 scopeOverlay.querySelector('.scope-ring').style.cssText='position:absolute;left:50%;top:50%;width:min(76vw,76vh);height:min(76vw,76vh);transform:translate(-50%,-50%);border:2px solid rgba(15,18,18,.9);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.86)';
