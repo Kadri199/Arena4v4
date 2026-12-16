@@ -77,11 +77,44 @@ box(0,-.3,0,108,.6,124,mats.ground);
 const grid=new THREE.GridHelper(41,41,0x818b86,0x818b86);
 grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.09;scene.add(grid);
 
+// Distinct obstacle finishes: faded brick, pale plaster, olive concrete and rust-stained panels.
+const obstacleFinishes=[
+ new THREE.MeshStandardMaterial({color:0xb0a18a,map:makeBrickTexture(),roughness:.98}),
+ new THREE.MeshStandardMaterial({color:0xaaa99c,map:makePlasterTexture(),roughness:.98}),
+ new THREE.MeshStandardMaterial({color:0x777d70,roughness:.96}),
+ new THREE.MeshStandardMaterial({color:0x78675a,roughness:.96}),
+ new THREE.MeshStandardMaterial({color:0x5d6b70,roughness:.9})
+];
+const obstacleTrim=[
+ new THREE.MeshStandardMaterial({color:0x343f42,roughness:.82}),
+ new THREE.MeshStandardMaterial({color:0x9b7441,roughness:.78}),
+ new THREE.MeshStandardMaterial({color:0x68766b,roughness:.92})
+];
+let obstacleIndex=0;
 function wall(x,z,length,height=5,thickness=1.15,alongX=true,mat=mats.darkConcrete){
- return alongX?box(x,height/2,z,length,height,thickness,mat):box(x,height/2,z,thickness,height,length,mat);
+ const index=obstacleIndex++,finish=obstacleFinishes[(index*3+Math.abs(Math.round(x+z)))%obstacleFinishes.length];
+ const m=alongX?box(x,height/2,z,length,height,thickness,finish):box(x,height/2,z,thickness,height,length,finish);
+ // Give every wall a readable silhouette: contrasting coping, corner piers and occasional painted bands.
+ const trim=obstacleTrim[index%obstacleTrim.length],cap=.16,post=Math.max(.34,thickness*.42);
+ if(alongX){
+  box(x,height+.04,z,length+.12,cap,thickness+.16,trim,false);
+  box(x-length/2+post/2,height*.48,z,post,height*.96,thickness+.12,obstacleFinishes[(index+2)%obstacleFinishes.length],false);
+  box(x+length/2-post/2,height*.48,z,post,height*.96,thickness+.12,obstacleFinishes[(index+4)%obstacleFinishes.length],false);
+  if(index%3===0)box(x,height*.52,z-thickness*.51,length*.34,.22,.045,trim,false);
+ }else{
+  box(x,height+.04,z,thickness+.16,cap,length+.12,trim,false);
+  box(x,height*.48,z-length/2+post/2,thickness+.12,height*.96,post,obstacleFinishes[(index+2)%obstacleFinishes.length],false);
+  box(x,height*.48,z+length/2-post/2,thickness+.12,height*.96,post,obstacleFinishes[(index+4)%obstacleFinishes.length],false);
+  if(index%3===0)box(x-thickness*.51,height*.52,z,.045,.22,length*.34,trim,false);
+ }
+ return m;
 }
 function lowCover(x,z,sx=4,sz=1.3,h=1.15,mat=mats.concrete,rot=0){
- const m=box(x,h/2,z,sx,h,sz,mat);m.rotation.y=rot;
+ const palette=[mats.sandbag,mats.container,mats.concrete,obstacleFinishes[2],obstacleFinishes[3]];
+ const chosen=mat===mats.concrete?palette[obstacleIndex++%palette.length]:mat;
+ const m=box(x,h/2,z,sx,h,sz,chosen);m.rotation.y=rot;
+ // A contrasting upper lip makes low cover visible against the ground at a distance.
+ const lip=box(x,h+.035,z,sx+.08,.07,sz+.08,obstacleTrim[(Math.round(Math.abs(x+z)))%obstacleTrim.length],false);lip.rotation.y=rot;
  return m;
 }
 function diamondCover(x,z,size=2.3){
