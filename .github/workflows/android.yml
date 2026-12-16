@@ -31,16 +31,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install Capacitor
-        run: npm install
+      - name: Install Capacitor and SVG-to-PNG renderer
+        run: |
+          npm install
+          npm install --no-save sharp
       - name: Build web assets
         run: npm run build:web
       - name: Add Android platform
         run: npx cap add android
-      - name: Install SVG renderer for Android launcher icon
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
       - name: Configure Android app and native launcher icon
         run: node scripts/prepare-android.js
       - name: Sync Android project
