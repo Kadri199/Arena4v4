@@ -74,7 +74,7 @@ function cylinder(x,y,z,rt,rb,h,mat,segments=12){
 // red spawn north, blue spawn south, central warehouse, two side courtyards,
 // diagonal raised platforms and scattered low cover.
 box(0,-.3,0,108,.6,124,mats.ground);
-const grid=new THREE.GridHelper(54,54,0x818b86,0x818b86);
+const grid=new THREE.GridHelper(41,41,0x818b86,0x818b86);
 grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.09;scene.add(grid);
 
 function wall(x,z,length,height=5,thickness=1.15,alongX=true,mat=mats.darkConcrete){
@@ -169,7 +169,7 @@ for(const x of [-47,47])for(const z of [-34,34]){
 const lineMat=new THREE.MeshBasicMaterial({color:0xc4a66e,transparent:true,opacity:.28});
 for(const x of [-46,-18,18,46]){
  const line=new THREE.Mesh(new THREE.BoxGeometry(.035,.006,38),lineMat);
- line.position.set(x*.5,.006,0);scene.add(line);
+ line.position.set(x*.38,.006,0);scene.add(line);
 }
 
 // Tall brick and damaged-plaster barriers: 2.6–3.4m high, with broken gaps between them.
@@ -721,8 +721,8 @@ function update(dt){
    }
    return true;
   };
-  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-22,22);
-  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-22,22);
+  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-19.5,19.5);
+  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-21.5,21.5);
   if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
   if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   if(keys.Space&&playerGrounded){playerVerticalVelocity=7.2;playerGrounded=false;setTimeout(()=>{keys.Space=false},80)}
