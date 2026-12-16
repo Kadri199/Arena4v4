@@ -167,6 +167,8 @@ async function loadTeamCharacter(team){
    model.traverse(o=>{if(o.isMesh){o.castShadow=!isTouch;o.receiveShadow=true}});
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
+   // Reattach the rifle after replacing the fallback mesh with the GLB character.
+   if(t.botRifle){t.botRifle.position.set(.13,1.12,-.32);t.botRifle.rotation.set(-.12,0,0);t.group.add(t.botRifle);}
    const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
@@ -332,7 +334,7 @@ function knockDownBot(t,now){
  sound('death');if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
 }
 function spawnBotTracer(bot,targetPoint){
- const muzzle=new THREE.Vector3(0,.02,-.64);if(bot.botRifle)bot.botRifle.localToWorld(muzzle);else muzzle.set(bot.group.position.x,1.3,bot.group.position.z);
+ const muzzle=new THREE.Vector3(0,.02,-.64);if(bot.botRifle&&bot.botRifle.parent)bot.botRifle.localToWorld(muzzle);else muzzle.set(bot.group.position.x,1.3,bot.group.position.z);
  const geometry=new THREE.BufferGeometry().setFromPoints([muzzle,targetPoint.clone()]);
  const material=new THREE.LineBasicMaterial({color:bot.team==='blue'?0x8edbff:0xffb36b,transparent:true,opacity:.92});
  const line=new THREE.Line(geometry,material);scene.add(line);tracers.push({line,age:0});
@@ -557,6 +559,11 @@ function update(dt){
        const sx=-vz*strafe,sz=vx*strafe;
        moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?7.2:4.2,dt);
       }
+     }
+     if(firingBurst||t.inCover){
+      // Keep the torso/rifle facing the enemy while the legs can continue strafing.
+      t.group.rotation.y=Math.atan2(-vx,-vz);
+      if(t.botRifle){const targetY=isPlayer?camera.position.y-.25:1.25;t.botRifle.rotation.x=THREE.MathUtils.clamp(Math.atan2(targetY-1.14,Math.max(.1,victimDistance)),-.24,.32);}
      }
      if(t.isMoving){setBotAnimation(t,t.isCrouching?'crouchWalk':dodging?'run':approach<0?'crouchWalk':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
