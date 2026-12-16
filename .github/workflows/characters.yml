@@ -32,7 +32,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Cache Ara character data
         uses: actions/cache@v4
@@ -42,6 +42,7 @@ jobs:
 
       - name: Generate rigged GLB characters
         run: |
+          set -euo pipefail
           npx --yes ara3d@0.29.1 export \
             --params character-lab/hero.json \
             --params character-lab/rival.json \
