@@ -204,7 +204,9 @@ function createTarget(x,z,index){
  const botRifle=new THREE.Group();botRifle.position.set(.13,1.12,-.32);botRifle.rotation.x=-.12;g.add(botRifle);
  const botBody=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.48),gunMat);botRifle.add(botBody);
  const botBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.34,8),edgeMat);botBarrel.rotation.x=Math.PI/2;botBarrel.position.z=-.36;botRifle.add(botBarrel);
- const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);\n const botMuzzle=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95}));botMuzzle.rotation.x=-Math.PI/2;botMuzzle.position.set(0,.02,-.64);botMuzzle.visible=false;botRifle.add(botMuzzle);\n const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,.02,-.62);botRifle.add(botMuzzleLight);
+ const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
+ const botMuzzle=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95}));botMuzzle.rotation.x=-Math.PI/2;botMuzzle.position.set(0,.02,-.64);botMuzzle.visible=false;botRifle.add(botMuzzle);
+ const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,.02,-.62);botRifle.add(botMuzzleLight);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
  const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0};
@@ -459,7 +461,9 @@ function update(dt){
      else {t.group.rotation.y=Math.atan2(-vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
     }
     if(victimDistance<48&&firingBurst&&performance.now()>t.fireAt){
-     t.fireAt=performance.now()+1250+Math.random()*950;sound('botShot');\n     if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=2.2;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},65)}\n     if(Math.random()<.12&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t.team==='blue'?'Contact! Engaging!':'Enemy spotted! Fire!');u.lang='en-US';u.rate=1.12;u.pitch=t.team==='blue'?.92:0.78;u.volume=.7;speechSynthesis.speak(u)}
+     t.fireAt=performance.now()+1250+Math.random()*950;sound('botShot');
+     if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=2.2;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},65)}
+     if(Math.random()<.12&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t.team==='blue'?'Contact! Engaging!':'Enemy spotted! Fire!');u.lang='en-US';u.rate=1.12;u.pitch=t.team==='blue'?.92:0.78;u.volume=.7;speechSynthesis.speak(u)}
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
      if(Math.random()<accuracy){
       if(isPlayer){
