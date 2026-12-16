@@ -27,15 +27,12 @@
     "accessories": [],
     "garmentStyles": {
       "oversized_tee": {
-        "pattern": "solid",
         "color": "#2457D6"
       },
       "baggy_jeans": {
-        "pattern": "denim",
         "color": "#26364D"
       },
       "sneakers": {
-        "pattern": "solid",
         "color": "#E8E9E7"
       }
     },
