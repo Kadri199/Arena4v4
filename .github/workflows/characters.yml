@@ -1,0 +1,54 @@
+name: Build Arena4v4 character assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      detail:
+        description: Character mesh detail
+        required: true
+        type: choice
+        options:
+          - low
+          - medium
+        default: low
+
+permissions:
+  contents: read
+
+jobs:
+  build-characters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout character definitions
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: ''
+
+      - name: Generate rigged GLB characters
+        run: |
+          npx --yes ara3d@0.9.0 export \
+            --params character-lab/hero.json \
+            --params character-lab/rival.json \
+            --detail "${{ inputs.detail }}" \
+            --weapon rifle \
+            --animations locomotion,shooter,jump \
+            --formats glb \
+            --out build/arena-characters
+
+      - name: List generated assets
+        run: |
+          find build/arena-characters -type f -maxdepth 3 -printf '%p %k KB\\n'
+          test "$(find build/arena-characters -type f -name '*.glb' | wc -l)" -ge 2
+
+      - name: Upload character GLBs
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena4v4-characters-${{ inputs.detail }}
+          path: build/arena-characters/
+          if-no-files-found: error
+          retention-days: 14
