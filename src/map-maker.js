@@ -1,13 +1,24 @@
-(()=>{const KEY='arena4v4-custom-map-v1';const $=id=>document.getElementById(id);const panel=$('map-maker'),canvas=$('map-canvas');if(!panel||!canvas)return;const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;const bounds={x:27,z:31};let objects=[],selected=-1,dragging=-1,dragOffset={x:0,z:0},dragNew=null;
+(()=>{const KEY='arena4v4-custom-map-v1';const $=id=>document.getElementById(id);const panel=$('map-maker'),canvas=$('map-canvas');if(!panel||!canvas)return;const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;const bounds={x:27,z:31};const DEFAULT_ARENA=[
+ {kind:'wall',x:-24,z:-18,rotation:Math.PI/2},{kind:'wall',x:-24,z:-6,rotation:Math.PI/2},{kind:'wall',x:-24,z:6,rotation:Math.PI/2},{kind:'wall',x:-24,z:18,rotation:Math.PI/2},
+ {kind:'wall',x:24,z:-18,rotation:Math.PI/2},{kind:'wall',x:24,z:-6,rotation:Math.PI/2},{kind:'wall',x:24,z:6,rotation:Math.PI/2},{kind:'wall',x:24,z:18,rotation:Math.PI/2},
+ {kind:'wall',x:-17,z:-28},{kind:'wall',x:-5,z:-28},{kind:'wall',x:7,z:-28},{kind:'wall',x:19,z:-28},
+ {kind:'wall',x:-17,z:28},{kind:'wall',x:-5,z:28},{kind:'wall',x:7,z:28},{kind:'wall',x:19,z:28},
+ {kind:'truck',x:-10,z:-9,rotation:0},{kind:'truck',x:10,z:9,rotation:Math.PI},
+ {kind:'platform',x:-12,z:5,rotation:0},{kind:'platform',x:12,z:-5,rotation:0},
+ {kind:'ramp',x:-12,z:8,rotation:0},{kind:'ramp',x:12,z:-8,rotation:Math.PI},
+ {kind:'tank',x:-18,z:0,rotation:0},{kind:'tank',x:18,z:0,rotation:0},
+ {kind:'barrel',x:-5,z:-2,rotation:0},{kind:'barrel',x:5,z:2,rotation:0},
+ {kind:'barrel',x:-17,z:-14,rotation:0},{kind:'barrel',x:17,z:14,rotation:0}
+];let objects=[],selected=-1,dragging=-1,dragOffset={x:0,z:0},dragNew=null;
 const specs={wall:{label:'WALL',w:7,d:1.2,color:'#c2a477'},truck:{label:'TRUCK',w:9,d:3.4,color:'#87958f'},barrel:{label:'BARREL',w:1.2,d:1.2,color:'#b47b50'},platform:{label:'CLIMB',w:4,d:3.5,color:'#8aa7b2'},ramp:{label:'RAMP',w:3,d:5,color:'#c3a96d'},tank:{label:'TANK',w:2.8,d:2.8,color:'#8e9e9b'}};
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');objects=Array.isArray(v)?v.filter(o=>specs[o.kind]&&Number.isFinite(o.x)&&Number.isFinite(o.z)):[]}catch{objects=[]}selected=-1;draw()}
+function load(){try{const raw=localStorage.getItem(KEY),v=raw===null?DEFAULT_ARENA:JSON.parse(raw);objects=Array.isArray(v)?v.filter(o=>specs[o.kind]&&Number.isFinite(o.x)&&Number.isFinite(o.z)).map(o=>({...o})):DEFAULT_ARENA.map(o=>({...o}))}catch{objects=[]}selected=-1;draw()}
 function saveLocal(){localStorage.setItem(KEY,JSON.stringify(objects))}
 function px(x){return (x+bounds.x)/(bounds.x*2)*W}function pz(z){return (z+bounds.z)/(bounds.z*2)*H}
 function worldX(x){return x/W*bounds.x*2-bounds.x}function worldZ(y){return y/H*bounds.z*2-bounds.z}
 function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#34423d';ctx.fillRect(0,0,W,H);
  for(let x=0;x<=W;x+=45){ctx.strokeStyle='rgba(225,235,225,.07)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<=H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  ctx.strokeStyle='#9a9e8d';ctx.lineWidth=9;ctx.strokeRect(4,4,W-8,H-8);
- // The editor starts empty: every obstacle must be placed by the user.
+ // A complete default arena is loaded until the user saves a different layout.
  objects.forEach((o,i)=>drawShape(o,i===selected));
  ctx.fillStyle='rgba(235,241,235,.7)';ctx.font='bold 16px Arial';ctx.textAlign='left';ctx.fillText('N',24,35);ctx.beginPath();ctx.moveTo(43,46);ctx.lineTo(35,63);ctx.lineTo(51,63);ctx.closePath();ctx.fillStyle='#d9a84f';ctx.fill();
  $('map-object-count').textContent=objects.length+' CUSTOM OBJECT'+(objects.length===1?'':'S')+' PLACED';
@@ -28,7 +39,7 @@ canvas.addEventListener('dragover',e=>e.preventDefault());canvas.addEventListene
 canvas.addEventListener('click',e=>{if(dragging>=0)return;if(dragNew){const p=pos(e);if(hit(p)<0)add(dragNew,worldX(p.x),worldZ(p.y));}});
 function rotate(){if(selected<0)return;objects[selected].rotation=(objects[selected].rotation||0)+Math.PI/4;draw()}
 function remove(){if(selected<0)return;objects.splice(selected,1);selected=-1;draw()}
-$('map-rotate').addEventListener('click',rotate);$('map-delete').addEventListener('click',remove);$('map-clear').addEventListener('click',()=>{if(confirm('Remove all custom objects from this map?')){objects=[];selected=-1;draw()}});
+$('map-rotate').addEventListener('click',rotate);$('map-delete').addEventListener('click',remove);$('map-default')?.addEventListener('click',()=>{objects=DEFAULT_ARENA.map(o=>({...o}));selected=-1;draw();$('map-save-status').textContent='Default arena restored. Save to apply it.'});$('map-clear').addEventListener('click',()=>{if(confirm('Remove all obstacles from this map?')){objects=[];selected=-1;draw();$('map-save-status').textContent='Empty arena. Save to apply it.'}});
 document.addEventListener('keydown',e=>{if(panel.classList.contains('hidden'))return;if(e.key.toLowerCase()==='r')rotate();if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove()}});
 $('open-map-maker').addEventListener('click',()=>{load();panel.classList.remove('hidden');$('menu').classList.add('editor-open')});
 $('close-map-maker').addEventListener('click',()=>{panel.classList.add('hidden');$('menu').classList.remove('editor-open')});
