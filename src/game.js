@@ -266,19 +266,7 @@ async function loadTeamCharacter(team){
    model.traverse(o=>{if(o.isMesh){o.castShadow=!isTouch;o.receiveShadow=true}});
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
-   // Keep the imported character's own held weapon; do not attach a second rifle at the pelvis.
-   // Forearm overlays preserve the two-handed pose without adding another gun.
-   if(!t.weaponArms){
-    const sleeveMat=new THREE.MeshStandardMaterial({color:team==='blue'?0x354b54:0x51413a,roughness:.92});
-    const gloveMat=new THREE.MeshStandardMaterial({color:0x202629,roughness:.9});
-    const makeArm=(a,b,r,mat)=>{
-     const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
-     const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.04,delta.length()-r*2),4,8),mat);
-     mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;t.group.add(mesh);return mesh;
-    };
-    t.weaponArms=[makeArm([-.35,1.48,.02],[-.13,1.28,-.31],.085,sleeveMat),makeArm([.35,1.48,.02],[.13,1.28,-.31],.085,sleeveMat)];
-    for(const x of [-.13,.13]){const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),gloveMat);hand.position.set(x,1.25,-.34);t.group.add(hand);t.weaponArms.push(hand);}
-   }
+   // Use only the character model's original arms and hands; no synthetic overlays.
    const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
