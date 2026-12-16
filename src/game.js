@@ -143,7 +143,7 @@ async function loadTeamCharacter(team){
   const maxFootprint=Math.max(size.x,size.z,.01);
   const scale=Math.min(1.72/Math.max(size.y,.01),.82/maxFootprint);
   for(const t of targets.filter(x=>x.team===team)){
-   const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);
+   const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);model.rotation.y=Math.PI; // GLB assets face +Z; match the game's -Z character-forward convention.
    const b=new THREE.Box3().setFromObject(model),center=b.getCenter(new THREE.Vector3());
    model.position.set(-center.x,-b.min.y,-center.z);
    model.updateMatrixWorld(true);
