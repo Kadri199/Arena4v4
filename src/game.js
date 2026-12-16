@@ -62,13 +62,12 @@ yellow:new THREE.MeshStandardMaterial({color:0xc39a4c,roughness:.72}),
 glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}),
 };
 const boxGeo = new THREE.BoxGeometry(1,1,1);
-const worldSolids=[];
 const ARENA_SCALE=.5;
 const worldSolids=[],walkableRamps=[];
-function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
+function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
 function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);worldSolids.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
-function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
+function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 box(0,-.3,0,108,.6,124,mats.ground);
 const grid=new THREE.GridHelper(54,54,0x818b86,0x818b86);grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.075;scene.add(grid);
 const brickFinish=new THREE.MeshStandardMaterial({color:0xb0a18a,map:makeBrickTexture(),roughness:.98}),plasterFinish=new THREE.MeshStandardMaterial({color:0xaaa99c,map:makePlasterTexture(),roughness:.98}),oliveFinish=new THREE.MeshStandardMaterial({color:0x687364,roughness:.96}),rustFinish=new THREE.MeshStandardMaterial({color:0x78675a,roughness:.96}),blueGreyFinish=new THREE.MeshStandardMaterial({color:0x52636a,roughness:.9});
@@ -693,7 +692,7 @@ function update(dt){
        if(health<=0&&!playerRespawning){
         playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
         if(redScore>=30)endMatch();
-        playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72,19);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);
+        playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72+groundHeightAt(0,23),23);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);
        }
       }else{
        victim.health-=distanceDamage(28,victimDistance,26,.72);sound('botHit');victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
