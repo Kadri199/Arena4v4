@@ -128,7 +128,8 @@ function setBotAnimation(t,kind){
  if(!t.mixer||!t.characterClips?.length)return;
  const patterns={idle:/idle|stand|breath/i,walk:/walk/i,crouchWalk:/(crouch|crouched|low)[ _-]*(walk|move)|(walk|move)[ _-]*(crouch|crouched|low)/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i};
  let clip=chooseClip(t.characterClips,patterns[kind]||/idle/i);
- if(!clip&&kind==='crouchWalk')clip=chooseClip(t.characterClips,/walk/i);\n if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
+ if(!clip&&kind==='crouchWalk')clip=chooseClip(t.characterClips,/walk/i);
+ if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
  if(t.activeClip===clip)return;
  if(t.activeAction)t.activeAction.fadeOut(.12);
  t.activeAction=t.mixer.clipAction(clip);t.activeAction.reset().fadeIn(.12).play();
