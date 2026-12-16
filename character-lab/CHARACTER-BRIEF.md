@@ -1,33 +1,39 @@
-# Arena4v4 character production brief
+# Arena4v4 character production
 
-This folder is an isolated asset-development area. Do not merge a character into the live game until the GLB has passed the Character Lab checks.
+This is an isolated asset pipeline. It does not alter the live game or deploy characters into gameplay.
 
-## First hero prototype
+## Character definitions
 
-- Starter: Ara 3D Gen preset **The Gamer** (casual oversized T-shirt and baggy jeans).
-- Character file: `hero.json` — a reproducible Ara character brief, not a model file.
-- Builder: https://ara3dgen.com/
-- Character data: CC0 MakeHuman base assets. Generator code: MIT. Motion clips: CMU Graphics Lab terms; keep the licence bundled with each export.
+- `hero.json`: blue-team adult male, casual oversized T-shirt, jeans and sneakers.
+- `rival.json`: red-team adult male, casual oversized T-shirt, cargo trousers and sneakers.
+- Both use the Ara character schema and a 65-bone game rig.
 
-## Export target
+## Generate actual GLB files
 
-1. Open Ara 3D Gen and use its character builder / LLM Assist to load `hero.json`.
-2. Remove headphones and any unnecessary accessories; keep ordinary street clothes and trainers. Use a plain team-colour T-shirt, jeans or shorts, and natural proportions.
-3. Export **GLB**, **rigged + animations**, **Game rig (65 bones)**, **A-pose**.
-4. Start with **Low** detail for phone performance. Ara's low body setting is still a dressed character; measure the final GLB rather than assuming it is lightweight.
-5. Include the shooter clips needed by the game: rifle idle, aim, fire, reload, aiming walk/strafe, run/sprint, crouch aim/walk, take cover, hit reaction, death/get-up, plus ordinary idle/walk/run/jump and grenade throw.
-6. Keep the ZIP/README/licence and source character JSON beside the GLB.
+1. Open the repository's **Actions** tab.
+2. Select **Build Arena4v4 character assets**.
+3. Choose `low` detail for the first phone-friendly test, then run the workflow.
+4. Download the generated `arena4v4-characters-low` artifact from that workflow run.
+5. Unzip it and load both GLBs into the Character Lab.
 
-## Acceptance checks before gameplay integration
+The workflow pins Ara CLI 0.9.0, generates two rigged GLBs with the rifle prop and locomotion, shooter and jump animation groups, and stores the outputs as a temporary GitHub Actions artifact. The models are not committed to the repository.
 
-- GLB loads in the lab with all textures present.
-- Skeleton deforms correctly at shoulders, elbows, hips, knees and fingers.
-- No clothing/body intersections during run, crouch, aim and reload.
-- WeaponR socket aligns with the rifle grip.
-- Animation clips are present and named consistently.
-- Measure triangles, file size, draw calls and frame rate on a low-end phone.
-- Make a second visibly distinct character for the opposing team before building a roster.
+## Acceptance gate
+
+Before integration, inspect:
+- visible face, hair, clothes and embedded textures;
+- mesh triangle count and GLB file size;
+- 65-bone rig and correct skin deformation;
+- rifle alignment at the `WeaponR` socket;
+- idle/walk/run/strafe/jump and shooter clips;
+- frame rate and memory use on a low-end Android phone.
+
+The low-detail body is not the whole character budget: Ara documents dressed low-detail characters at roughly 25–50k triangles. If performance is poor, reduce draw calls/materials or use impostors/LOD before increasing detail.
+
+## Licensing
+
+Ara's code is MIT; its MakeHuman character data is CC0. Motion clips derive from the CMU Graphics Lab Motion Capture Database; preserve the licence information in the generated export bundle.
 
 ## Current status
 
-The Character Lab is a standalone preview tool. No character asset is yet approved, and no live gameplay files have been changed. Online multiplayer remains the final development stage.
+The source definitions and build workflow are committed on `dev/glb-character-lab`. The workflow must be run successfully before any GLB can be called generated or approved. No production gameplay files have been changed.
