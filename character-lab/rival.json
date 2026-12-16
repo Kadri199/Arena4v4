@@ -11,6 +11,11 @@
     "muscle": 0.52,
     "weight": 0.51,
     "height": 0.48,
+    "proportions": 0.66,
+    "modifiers": {
+      "torso/torso-scale-vert": -0.28,
+      "armslegs/upperlegs-height": 0.14
+    },
     "african": 0.25,
     "caucasian": 0.75,
     "skin": "auto",
@@ -26,15 +31,9 @@
     "hat": "none",
     "accessories": [],
     "garmentStyles": {
-      "oversized_tee": {
-        "color": "#C63D36"
-      },
-      "cargo_pants": {
-        "color": "#343A40"
-      },
-      "sneakers": {
-        "color": "#E8E9E7"
-      }
+      "oversized_tee": { "color": "#C63D36" },
+      "cargo_pants": { "color": "#343A40" },
+      "sneakers": { "color": "#E8E9E7" }
     },
     "detail": "low",
     "rig": "game",
