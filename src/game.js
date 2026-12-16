@@ -162,6 +162,7 @@ function createTarget(x,z,index){
 }
 [[-26,15],[-8,30],[13,18],[-19,-16],[-7,-29],[9,-18],[23,-31]].forEach((p,i)=>createTarget(p[0],p[1],i));
 const raycaster=new THREE.Raycaster();raycaster.far=100;
+const sightRaycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
 const keys={};let yaw=0,pitch=0,ammo=30,reserve=120,health=100,kills=0,score=0,timeLeft=240;
 let running=false,paused=false,reloading=false,fireHeld=false,lastShot=0,recoil=0,damageFlash=0;
@@ -257,8 +258,8 @@ function update(dt){
      toward.normalize();
      if(facing.dot(toward)<-.342)return false;
      const rayDir=point.clone().sub(eye).normalize();
-     raycaster.set(eye,rayDir);raycaster.far=distance-.35;
-     return raycaster.intersectObjects(worldSolids,false).length===0;
+     sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
+     return sightRaycaster.intersectObjects(worldSolids,false).length===0;
     };
     if(t.team==='red'&&!playerRespawning){
      const playerPoint=new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z);
@@ -310,6 +311,7 @@ function update(dt){
    }else{
     t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.4;
     t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
+    t.group.rotation.y=t.phase+clock.elapsedTime*.22;
    }
   }
   timeLeft=Math.max(0,timeLeft-dt);if(timeLeft===0)endMatch();
