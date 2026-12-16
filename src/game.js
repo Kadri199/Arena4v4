@@ -347,7 +347,7 @@ function spawnBotTracer(bot,targetPoint){
 function updateTracers(dt){
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.age+=dt;t.line.material.opacity=Math.max(0,1-t.age/.12);if(t.age>=.12){scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();tracers.splice(i,1);}}
 }
-function distanceDamage(base, distance, range=75, maxDrop=.7){const falloff=THREE.MathUtils.clamp(Math.max(0,distance-5)/Math.max(1,range-5),0,1);return Math.max(1,Math.round(base*(1-maxDrop*falloff));}
+function distanceDamage(base, distance, range=75, maxDrop=.7){const falloff=THREE.MathUtils.clamp(Math.max(0,distance-5)/Math.max(1,range-5),0,1);return Math.max(1,Math.round(base*(1-maxDrop*falloff)));}
 function shoot(){
  const now=performance.now();
  if(selectedWeapon==='sniper'){
