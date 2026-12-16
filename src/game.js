@@ -127,6 +127,8 @@ function landingSurfaceAt(x,z,fromFeet,toFeet){
  function cargoTruck(x,z,rotation=0,paint=truckPaint){
   const world=(px,pz)=>[x+px*Math.cos(rotation)+pz*Math.sin(rotation),z-px*Math.sin(rotation)+pz*Math.cos(rotation)];
   const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;
+  const cargoCollider=colliderBox(x-2.2,3.05,z,11.2,4.1,6.5);cargoCollider.rotation.y=rotation;
+  const cabCollider=colliderBox(x+7,2.45,z,4.2,3.1,6.5);cabCollider.rotation.y=rotation;
   const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};
   add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);
   add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);
@@ -141,7 +143,7 @@ function landingSurfaceAt(x,z,fromFeet,toFeet){
  }
  cargoTruck(-39,-36,.16,truckPaint);cargoTruck(39,36,-.16,truckCab);
  cargoTruck(-39,36,-.16,truckCab);cargoTruck(39,-36,.16,truckPaint);
- for(const [x,z] of [[-39,-36],[39,36],[-39,36],[39,-36]])jumpSurfaces.push({x:x*.5,z:z*.5,halfX:4.5,halfZ:1.7,top:.875});
+ // Truck roofs are solid; raised climbing routes are separate platforms.
  // Three-step jump routes in the four open quadrants. Each step is within a short jump.
  for(const sx of [-1,1])for(const sz of [-1,1]){
   addJumpPlatform(sx*31,sz*24,8,7,1.2,oliveFinish);
@@ -591,19 +593,22 @@ function findCoverPoint(bot,enemyPoint){
  return best;
 }
 
-function collidesWithArena(x,z,radius=.45){
+function collidesWithArena(x,z,radius=.45,feetY=0,bodyHeight=1.72){
  for(const solid of arenaCollisionObjects){
   const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
-  if(maxY<.05||minY>1.85)continue;
+  if(maxY<=feetY+.08||minY>=feetY+bodyHeight-.08)continue;
   const dx=x-solid.position.x,dz=z-solid.position.z,angle=-(solid.rotation?.y||0);
   const c=Math.cos(angle),sn=Math.sin(angle);
   const localX=dx*c-dz*sn,localZ=dx*sn+dz*c;
-  if(Math.abs(localX)<solid.scale.x/2+radius&&Math.abs(localZ)<solid.scale.z/2+radius)return true;
+  const halfX=solid.scale.x/2,halfZ=solid.scale.z/2;
+  const closestX=THREE.MathUtils.clamp(localX,-halfX,halfX),closestZ=THREE.MathUtils.clamp(localZ,-halfZ,halfZ);
+  const outsideX=localX-closestX,outsideZ=localZ-closestZ;
+  if(outsideX*outsideX+outsideZ*outsideZ<radius*radius)return true;
  }
  return false;
 }
 function botCanOccupy(x,z){
- return !collidesWithArena(x,z,.58)&&x>-26&&x<26&&z>-30&&z<30;
+ return !collidesWithArena(x,z,.58,0,1.78)&&x>-26&&x<26&&z>-30&&z<30;
 }
 function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
@@ -611,7 +616,7 @@ function moveBotToward(t,gx,gz,speed,dt){
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
  for(let i=-8;i<=8;i++){
   const angle=desired+i*(Math.PI/16),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
-  for(const probe of [.42,.82,1.22,1.62])if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
+  for(let probe=.18;probe<=1.8;probe+=.18)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
   if(!clear)continue;
   const travel=Math.min(speed*dt,distance),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
@@ -674,12 +679,21 @@ function update(dt){
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
   const step=(isSliding?slideDirection.clone():move.clone()).multiplyScalar(speed*dt);
   const radius=.43;
-  const canOccupy=(x,z)=>!collidesWithArena(x,z,radius);
-  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-25.5,25.5);
-  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-29.5,29.5);
-  if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
-  if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   const eyeOffset=isSliding ? .78 : (isCrouching ? 1.08 : 1.72);
+  const bodyHeight=isSliding?1.05:(isCrouching?1.16:1.72);
+  const feetY=camera.position.y-eyeOffset;
+  const canOccupy=(x,z)=>!collidesWithArena(x,z,radius,feetY,bodyHeight);
+  const moveAxis=(axis,amount)=>{
+   const steps=Math.max(1,Math.ceil(Math.abs(amount)/.14)),increment=amount/steps;
+   for(let i=0;i<steps;i++){
+    const nx=axis==='x'?camera.position.x+increment:camera.position.x;
+    const nz=axis==='z'?camera.position.z+increment:camera.position.z;
+    const cx=THREE.MathUtils.clamp(nx,-25.5,25.5),cz=THREE.MathUtils.clamp(nz,-29.5,29.5);
+    if(!canOccupy(cx,cz))break;
+    camera.position.x=cx;camera.position.z=cz;
+   }
+  };
+  moveAxis('x',step.x);moveAxis('z',step.z);
   const rampHeight=groundHeightAt(camera.position.x,camera.position.z);
   if(playerGrounded){
    const standingSurface=jumpSurfaceAt(camera.position.x,camera.position.z,camera.position.y-(isCrouching?1.08:1.72));
