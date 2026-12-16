@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Arena Hero Red",
+    "seed": 72034,
+    "gender": 1,
+    "ageYears": 27,
+    "muscle": 0.52,
+    "weight": 0.51,
+    "height": 0.48,
+    "african": 0.25,
+    "caucasian": 0.75,
+    "skin": "auto",
+    "hair": "buzz",
+    "hairColor": "#29211B",
+    "facialHair": "short_beard",
+    "beardColor": "#29211B",
+    "outfit": "none",
+    "top": "oversized_tee",
+    "jacket": "none",
+    "bottom": "cargo_pants",
+    "shoes": "sneakers",
+    "hat": "none",
+    "accessories": [],
+    "garmentStyles": {
+      "oversized_tee": {
+        "color": "#C63D36"
+      },
+      "cargo_pants": {
+        "color": "#343A40"
+      },
+      "sneakers": {
+        "color": "#E8E9E7"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true,
+    "weapon": "rifle",
+    "carry": "none",
+    "expression": "determined"
+  }
+}

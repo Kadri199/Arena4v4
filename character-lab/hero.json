@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Arena Hero Blue",
+    "seed": 41021,
+    "gender": 1,
+    "ageYears": 24,
+    "muscle": 0.58,
+    "weight": 0.46,
+    "height": 0.53,
+    "african": 0.35,
+    "caucasian": 0.65,
+    "skin": "auto",
+    "hair": "short02",
+    "hairColor": "#171513",
+    "facialHair": "stubble",
+    "beardColor": "#171513",
+    "outfit": "none",
+    "top": "oversized_tee",
+    "jacket": "none",
+    "bottom": "baggy_jeans",
+    "shoes": "sneakers",
+    "hat": "none",
+    "accessories": [],
+    "garmentStyles": {
+      "oversized_tee": {
+        "color": "#2457D6"
+      },
+      "baggy_jeans": {
+        "color": "#26364D"
+      },
+      "sneakers": {
+        "color": "#E8E9E7"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true,
+    "weapon": "rifle",
+    "carry": "none",
+    "expression": "determined"
+  }
+}

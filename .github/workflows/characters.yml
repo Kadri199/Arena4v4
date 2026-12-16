@@ -1,0 +1,95 @@
+name: Build Arena4v4 character assets
+
+on:
+  push:
+    branches:
+      - dev/glb-character-lab
+    paths:
+      - 'character-lab/*.json'
+      - '.github/workflows/characters.yml'
+  workflow_dispatch:
+    inputs:
+      detail:
+        description: Character mesh detail
+        required: true
+        type: choice
+        options:
+          - low
+          - medium
+        default: low
+
+permissions:
+  contents: write
+
+jobs:
+  build-characters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout character definitions
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ara3d
+          key: ara3d-data-0.29.1-${{ runner.os }}
+
+      - name: Generate rigged GLB characters
+        run: |
+          set -euo pipefail
+          npx --yes ara3d@0.29.1 export \
+            --params character-lab/hero.json \
+            --params character-lab/rival.json \
+            --detail "${{ inputs.detail || 'low' }}" \
+            --weapon rifle \
+            --animations locomotion,shooter,jump \
+            --formats glb \
+            --out build/arena-characters
+
+      - name: Validate GLB rig, socket, textures and animation clips
+        run: |
+          find build/arena-characters -maxdepth 3 -type f -printf '%p %k KB\\n'
+          node character-lab/validate-glb.mjs build/arena-characters
+
+      - name: Publish validated GLBs to the stable asset branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/arena4v4-publish
+          cp build/arena-characters/*.glb /tmp/arena4v4-publish/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan publish-character-assets
+          git rm -rf . || true
+          mkdir -p assets/characters
+          cp /tmp/arena4v4-publish/*.glb assets/characters/
+          cat > README.md <<'EOF'
+          # Arena4v4 generated character assets
+
+          Validated low-detail GLB exports. Both files include embedded textures, a 66-joint skin, 40 animation clips and a WeaponR attachment node.
+
+          | File | Team | Height | Triangles | Size |
+          |---|---|---:|---:|---:|
+          | Arena_Hero_Blue.glb | Blue | 181 cm | 46,356 | 9.57 MB |
+          | Arena_Hero_Red.glb | Red | 177 cm | 66,190 | 16.93 MB |
+
+          These are isolated development assets, not yet integrated into gameplay. Three.js animation playback, weapon grip alignment and low-end Android performance still require approval.
+          EOF
+          git add README.md assets/characters/*.glb
+          git commit -m "Publish validated Arena4v4 character GLBs"
+          git push --force origin HEAD:refs/heads/character-assets
+
+      - name: Upload character GLBs
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena4v4-characters-${{ inputs.detail || 'low' }}
+          path: build/arena-characters/
+          if-no-files-found: error
+          retention-days: 14
