@@ -140,17 +140,22 @@ async function loadTeamCharacter(team){
   const gltf=await characterLoader.loadAsync(url);
   characterTemplates[team]=gltf.scene;characterClips[team]=gltf.animations||[];
   const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3());
-  const scale=1.82/Math.max(size.y,.01);
+  const maxFootprint=Math.max(size.x,size.z,.01);
+  const scale=Math.min(1.72/Math.max(size.y,.01),.82/maxFootprint);
   for(const t of targets.filter(x=>x.team===team)){
    const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);
-   const b=new THREE.Box3().setFromObject(model);model.position.y-=b.min.y;
+   const b=new THREE.Box3().setFromObject(model),center=b.getCenter(new THREE.Vector3());
+   model.position.set(-center.x,-b.min.y,-center.z);
+   model.updateMatrixWorld(true);
+   const groundedBounds=new THREE.Box3().setFromObject(model);
+   model.position.y-=groundedBounds.min.y;
    model.traverse(o=>{if(o.isMesh){o.castShadow=!isTouch;o.receiveShadow=true}});
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
-   const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.78,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-   bodyHit.position.set(0,.98,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
-   const headHit=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-   headHit.position.set(0,1.73,0);headHit.userData.target=t;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
+   const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+   bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
+   const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+   headHit.position.set(0,1.57,0);headHit.userData.target=t;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
    t.model=model;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
@@ -195,7 +200,7 @@ function createTarget(x,z,index){
  const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null};
+ const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false};
  hitMeshes.forEach(m=>{m.userData.target=target});
  targets.push(target);
  return target;
@@ -241,7 +246,7 @@ function shoot(){
  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes);
  const hits=raycaster.intersectObjects(meshes,false);
  const blockers=raycaster.intersectObjects(worldSolids,false);
- if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
+ if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
   if(target.health<=0){sound('death');voiceCallout('Target down');target.health=100;target.alive=true;target.group.visible=true;target.group.position.set(target.baseX,0,target.baseZ);target.group.rotation.y=0;target.sightTarget=null;target.sightPlayer=false;target.evadeUntil=0;target.fireAt=now+500;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED');if(score>=30)endMatch()}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
@@ -251,7 +256,7 @@ function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false
 let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 function startGame(){
  sound('respawn');voiceCallout('Move out. Stay alert.');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.fireAt=performance.now()+1000+Math.random()*1200}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.coverUntil=0;bot.coverPoint=null;bot.coverThreat=null;bot.inCover=false;bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -344,19 +349,17 @@ function update(dt){
   for(const t of targets){
    if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.fireAt=performance.now()+500}
    if(!t.alive)continue;
-   // Bots can acquire opponents only inside their forward vision cone and with a clear ray to the target.
+   // Combat priority: acquire the nearest enemy in a full scan, provided hard cover does not block line of sight.
    if(performance.now()>=t.nextSense){
     t.nextSense=performance.now()+180;
     t.sightTarget=null;t.sightPlayer=false;
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
-    const facing=new THREE.Vector3(Math.sin(t.group.rotation.y),0,-Math.cos(t.group.rotation.y));
     let nearest=Infinity;
     const canSee=(point,distance)=>{
      if(distance>42)return false;
      const toward=point.clone().sub(eye);toward.y=0;
      if(toward.lengthSq()<.001)return true;
      toward.normalize();
-     if(facing.dot(toward)<-.342)return false;
      const rayDir=point.clone().sub(eye).normalize();
      sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
      return sightRaycaster.intersectObjects(worldSolids,false).length===0;
@@ -376,17 +379,16 @@ function update(dt){
    const victim=t.sightTarget;
    const isPlayer=t.sightPlayer;
    if(t.coverUntil>performance.now()){
-    const enemyPoint=isPlayer?new THREE.Vector3(camera.position.x,1.45,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.45,victim.group.position.z):null;
+    const enemyPoint=isPlayer?new THREE.Vector3(camera.position.x,1.45,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.45,victim.group.position.z):t.coverThreat;
     if(!t.coverPoint&&enemyPoint)t.coverPoint=findCoverPoint(t,enemyPoint);
     if(t.coverPoint){
      const dx=t.coverPoint.x-t.group.position.x,dz=t.coverPoint.z-t.group.position.z,d=Math.hypot(dx,dz);
-     if(d>.65){t.group.position.x+=(dx/d)*dt*3.2;t.group.position.z+=(dz/d)*dt*3.2;setBotAnimation(t,'run')}
-     else setBotAnimation(t,'crouch');
-     if(enemyPoint)t.group.rotation.y=Math.atan2(enemyPoint.x-t.group.position.x,enemyPoint.z-t.group.position.z);
-     if(t.mixer)t.mixer.update(dt);
-     continue;
+     if(d>.65){t.inCover=false;t.group.position.x+=(dx/d)*dt*3.2;t.group.position.z+=(dz/d)*dt*3.2;setBotAnimation(t,'run')}
+     else {t.inCover=true;setBotAnimation(t,'crouch')}
+     if(enemyPoint)t.group.rotation.y=Math.atan2(enemyPoint.x-t.group.position.x,-(enemyPoint.z-t.group.position.z));
+     if(d>.65){if(t.mixer)t.mixer.update(dt);continue;}
     }
-   }else t.coverPoint=null;
+   }else {t.coverPoint=null;t.coverThreat=null;t.inCover=false}
    const victimDistance=victim?Math.hypot(victim.group.position.x-t.group.position.x,victim.group.position.z-t.group.position.z):isPlayer?Math.hypot(camera.position.x-t.group.position.x,camera.position.z-t.group.position.z):Infinity;
    if(victim||isPlayer){
     const vx=(isPlayer?camera.position.x:victim.group.position.x)-t.group.position.x;
@@ -395,8 +397,8 @@ function update(dt){
     const dodging=performance.now()<t.evadeUntil;
     const strafe=(dodging?t.evadeSide*1.25:Math.sin(clock.elapsedTime*1.25+t.phase)*.28);
     if(victimDistance<42){
-     const moveX=((vx*inv)*approach+(-vz*inv)*strafe)*dt*(dodging?3.5:2.7);
-     const moveZ=((vz*inv)*approach+(vx*inv)*strafe)*dt*(dodging?3.5:2.7);
+     const moveX=t.inCover?0:((vx*inv)*approach+(-vz*inv)*strafe)*dt*(dodging?3.5:2.7);
+     const moveZ=t.inCover?0:((vz*inv)*approach+(vx*inv)*strafe)*dt*(dodging?3.5:2.7);
      const botCanOccupy=(x,z)=>{for(const solid of worldSolids){const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;if(maxY<.15||minY>1.8)continue;if(Math.abs(x-solid.position.x)<solid.scale.x/2+.48&&Math.abs(z-solid.position.z)<solid.scale.z/2+.48)return false;}return true};
      if(botCanOccupy(t.group.position.x+moveX,t.group.position.z))t.group.position.x+=moveX;
      else t.evadeSide*=-1;
@@ -404,7 +406,7 @@ function update(dt){
      else t.evadeSide*=-1;
      setBotAnimation(t,dodging?'run':approach>.4?'run':approach<0?'crouch':'fire');
     }
-    t.group.rotation.y=Math.atan2(-vx,-vz);
+    t.group.rotation.y=Math.atan2(vx,-vz);
     if(victimDistance<34&&performance.now()>t.fireAt){
      t.fireAt=performance.now()+1250+Math.random()*950;
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
@@ -418,7 +420,7 @@ function update(dt){
         camera.position.set(0,1.72,17);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');voiceCallout('Back in the fight.');
        }
       }else{
-       victim.health-=18;
+       victim.health-=18;victim.coverUntil=performance.now()+3000;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
        if(victim.health<=0){
         victim.evadeUntil=performance.now()+650;victim.coverUntil=performance.now()+1500;victim.coverPoint=null;victim.alive=true;victim.health=100;victim.group.visible=true;victim.group.position.set(victim.baseX,0,victim.baseZ);victim.sightTarget=null;victim.sightPlayer=false;victim.fireAt=performance.now()+500;sound('death');
         if(t.team==='blue'){score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
@@ -427,6 +429,8 @@ function update(dt){
       }
      }
     }
+   }else if(t.inCover){
+    setBotAnimation(t,'crouch');
    }else{
     t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.4;
     t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
