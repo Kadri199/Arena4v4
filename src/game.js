@@ -77,7 +77,7 @@ function diagonalWall(x,z,length,height=8,thickness=1.5,angle=Math.PI/4){return 
 function addRamp(x,z,width,length,height,rotation=0){const m=visualBox(x,height/2,z,width,.18,length,mats.concrete);m.rotation.set(Math.atan2(height,length),rotation,0);walkableRamps.push({x:x*.5,z:z*.5,width:width*.5,length:length*.5,height:height*.5,rotation});return m;}
 function groundHeightAt(x,z){let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;}
 function addJumpPlatform(x,z,width,depth,sourceHeight,mat=machineMat){
- const h=sourceHeight*.5,m=visualBox(x,sourceHeight/4,z,width,sourceHeight/2,depth,mat);
+ const h=sourceHeight*.5,m=visualBox(x,sourceHeight/2,z,width,sourceHeight,depth,mat);
  jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});
  return m;
 }
