@@ -91,47 +91,81 @@ function landingSurfaceAt(x,z,fromFeet,toFeet){
  for(const p of jumpSurfaces)if(p.top<=fromFeet+.12&&p.top>=toFeet&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
  return top;
 }
-// Map footprint is exactly half the original full-size layout.
-wall(-53,0,124,9,2,false);wall(53,0,124,9,2,false);wall(0,-61,108,9,2,true);wall(0,61,108,9,2,true);
-// Four mirrored diagonal lanes; all primary walls exceed standing player height.
-for(const sx of [-1,1])for(const sz of [-1,1]){const angle=sx===sz?Math.PI/4:-Math.PI/4;diagonalWall(sx*35,sz*29,22,8.5,2,angle);diagonalWall(sx*27,sz*15,15,8,1.8,-angle);diagonalWall(sx*43,sz*3,17,8.5,2,angle);}
-// Central warehouse shell with large open loading entrances.
-wall(-18,0,54,10,1.8,false);wall(18,0,54,10,1.8,false);wall(-13,-27,8,10,1.8,true);wall(13,-27,8,10,1.8,true);wall(-13,27,8,10,1.8,true);wall(13,27,8,10,1.8,true);
-for(const z of [-22,0,22]){visualBox(0,10.4,z,37,.8,1.4,mats.metal);for(const x of [-17,17])visualBox(x,9.5,z,1.1,2,1.1,mats.metal);}
+// Map footprint is half the original arena. Keep clear, readable lanes between every obstacle group.
+// Segmented perimeter walls intentionally leave four wide cross-map passages.
+wall(-53,-39,44,9,2,false);wall(-53,39,44,9,2,false);
+wall(53,-39,44,9,2,false);wall(53,39,44,9,2,false);
+wall(-31,-61,44,9,2,true);wall(31,-61,44,9,2,true);
+wall(-31,61,44,9,2,true);wall(31,61,44,9,2,true);
+// Four separated diagonal cover walls. No diagonal wall sits in a truck approach lane.
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ const angle=sx===sz?Math.PI/4:-Math.PI/4;
+ diagonalWall(sx*43,sz*39,17,8.5,2,angle);
+}
+// Central warehouse: four wall sections per side leave broad 8m loading openings.
+wall(-18,-19,16,10,1.8,false);wall(-18,19,16,10,1.8,false);
+wall(18,-19,16,10,1.8,false);wall(18,19,16,10,1.8,false);
+wall(-13,-27,10,10,1.8,true);wall(13,-27,10,10,1.8,true);
+wall(-13,27,10,10,1.8,true);wall(13,27,10,10,1.8,true);
+// Roof beams only: do not create invisible full-height blockers across the warehouse.
+for(const z of [-22,22]){
+ visualBox(0,10.4,z,37,.8,1.4,mats.metal);
+ for(const x of [-17,17])visualBox(x,9.5,z,1.1,2,1.1,mats.metal);
+}
 for(const x of [-17,17])for(const z of [-23,23])visualBox(x,10.8,z,2.2,.45,2.2,blueGreyFinish);
-// Heavy machinery and tanks inside the warehouse.
+// Machinery is arranged in two separated islands with 4m walk-around lanes.
 const machineMat=new THREE.MeshStandardMaterial({color:0x465258,metalness:.62,roughness:.58}),machineAccent=new THREE.MeshStandardMaterial({color:0xb47b37,metalness:.48,roughness:.55});
 function industrialMachine(x,z,rotation=0){
- const base=box(x,1.8,z,10,3.6,5,machineMat);base.rotation.y=rotation;
- const top=box(x,3.75,z,10.4,.3,5.4,machineAccent);top.rotation.y=rotation;
- for(const px of [-3.6,-1.2,1.2,3.6]){const pipe=box(x+px,4.55,z,.5,1.35,.6,mats.metal);pipe.rotation.y=rotation;const cap=box(x+px,5.28,z,.8,.16,.9,machineAccent);cap.rotation.y=rotation;}
- const panel=box(x,2.4,z-2.65,7,.55,.3,blueGreyFinish);panel.rotation.y=rotation;
+ const base=box(x,1.8,z,7,3.6,3.6,machineMat);base.rotation.y=rotation;
+ const top=box(x,3.75,z,7.3,.3,3.9,machineAccent);top.rotation.y=rotation;
+ for(const px of [-2.4,-.8,.8,2.4]){const pipe=box(x+px,4.55,z,.42,1.35,.5,mats.metal);pipe.rotation.y=rotation;const cap=box(x+px,5.28,z,.68,.16,.7,machineAccent);cap.rotation.y=rotation;}
+ const panel=box(x,2.4,z-1.95,4.8,.55,.3,blueGreyFinish);panel.rotation.y=rotation;
 }
-industrialMachine(-10,-7,.08);industrialMachine(10,7,-.08);
-function storageTank(x,z,radius=2.2,height=7){colliderBox(x,height/2,z,radius*2,height,radius*2);cylinder(x,height/2,z,radius,radius,height,machineMat,20);cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);}
-storageTank(-12,20,1.8,7);storageTank(12,20,1.8,7);storageTank(12,-20,1.8,6);storageTank(-12,-20,1.8,6);
-// Four large cargo trucks, arranged as diagonal mirror pairs.
+industrialMachine(-9,-8,.08);industrialMachine(9,8,-.08);
+function storageTank(x,z,radius=1.8,height=7){
+ colliderBox(x,height/2,z,radius*2,height,radius*2);
+ cylinder(x,height/2,z,radius,radius,height,machineMat,20);
+ cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);
+ cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);
+ for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);
+}
+storageTank(-13,19,1.55,7);storageTank(13,19,1.55,7);storageTank(13,-19,1.55,6);storageTank(-13,-19,1.55,6);
+// Four large cargo trucks, placed in separate outer diagonal bays with clear routes around them.
 const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
-function cargoTruck(x,z,rotation=0,paint=truckPaint){const c=Math.cos(rotation),sn=Math.sin(rotation),world=(px,pz)=>[x+px*c+pz*sn,z-px*sn+pz*c];const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82),w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
-cargoTruck(-34,-17,.16,truckPaint);cargoTruck(34,17,-.16,truckCab);cargoTruck(-34,17,-.16,truckCab);cargoTruck(34,-17,.16,truckPaint);
-for(const [x,z] of [[-34,-17],[34,17],[-34,17],[34,-17]])jumpSurfaces.push({x:x*.5,z:z*.5,halfX:4.5,halfZ:1.7,top:.875});
-// Multi-level climb routes: each landing is reachable by a normal jump from the previous step.
-for(const sx of [-1,1])for(const sz of [-1,1]){
- addJumpPlatform(sx*39,sz*24,9,8,1.2,oliveFinish);
- addJumpPlatform(sx*34,sz*19,8,7,2.4,blueGreyFinish);
- addJumpPlatform(sx*29,sz*14,8,7,3.6,rustFinish);
- addJumpPlatform(sx*24,sz*9,9,8,4.8,machineMat);
+function cargoTruck(x,z,rotation=0,paint=truckPaint){
+ const c=Math.cos(rotation),sn=Math.sin(rotation),world=(px,pz)=>[x+px*c+pz*sn,z-px*sn+pz*c];
+ const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;
+ const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};
+ add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);
+ add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);
+ for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){
+  const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82);
+  const w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;
+  const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;
+ }
+ add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);
+ addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);
 }
-// Oversized metal drums in balanced pairs.
+cargoTruck(-39,-29,.16,truckPaint);cargoTruck(39,29,-.16,truckCab);
+cargoTruck(-39,29,-.16,truckCab);cargoTruck(39,-29,.16,truckPaint);
+for(const [x,z] of [[-39,-29],[39,29],[-39,29],[39,-29]])jumpSurfaces.push({x:x*.5,z:z*.5,halfX:4.5,halfZ:1.7,top:.875});
+// Multi-level climbing routes are moved between truck bays and warehouse; they do not overlap.
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ addJumpPlatform(sx*29,sz*31,8,7,1.2,oliveFinish);
+ addJumpPlatform(sx*24,sz*25,7,6,2.4,blueGreyFinish);
+ addJumpPlatform(sx*29,sz*19,7,6,3.6,rustFinish);
+}
+// Oversized barrels grouped in pairs at the outer corners, clear of truck doors and ramps.
 const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
-function bigBarrel(x,z,rotation=0){const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);core.rotation.y=rotation;cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);}
-for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*43,sz*48);bigBarrel(sx*47,sz*42,.2);}
-// Walk-up ramps lead onto truck beds and warehouse service platforms.
-addRamp(0,0,5,16,2.4,0);
-box(0,2.55,0,4.8,.5,12,mats.metal);for(const z of [-5,5])box(0,2.95,z,4.8,.18,.3,machineAccent);
-for(const x of [-17,17])for(const z of [-25,25])visualBox(x,5,z,1.5,10,1.5,brickFinish);
-
-camera.position.y=1.72+groundHeightAt(camera.position.x,camera.position.z);
+function bigBarrel(x,z,rotation=0){
+ const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);core.rotation.y=rotation;
+ cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);
+ for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);
+ cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);
+}
+for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*49,sz*50);bigBarrel(sx*46,sz*44,.2);}
+// A single central service ramp, not a solid raised block across the warehouse.
+addRamp(0,0,4,12,2.1,0);
 // Weapon view model — compact, detailed rifle silhouette
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.43,-.20,-.50);weapon.rotation.set(-.025,-.035,0);
 const gunMat=new THREE.MeshStandardMaterial({color:0x20282d,metalness:.82,roughness:.34});
@@ -580,8 +614,39 @@ function moveBotToward(t,gx,gz,speed,dt){
  t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance);
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
+function lateralXFallback(t,strafe,vx,vz){return -vz*strafe*.9;}
+function lateralZFallback(t,strafe,vx,vz){return vx*strafe*.9;}
+function chooseFlankPoint(t,targetX,targetZ,now){
+ if(!t.flankUntil||now>=t.flankUntil){
+  t.flankSide=t.flankSide||((targets.indexOf(t)%2===0)?1:-1);
+  // Switch sides periodically so squads do not repeatedly attack from one lane.
+  if(Math.random()<.42)t.flankSide*=-1;
+  t.flankUntil=now+4200+Math.random()*2400;
+ }
+ const dx=targetX-t.group.position.x,dz=targetZ-t.group.position.z,d=Math.max(.01,Math.hypot(dx,dz));
+ const ux=dx/d,uz=dz/d,side=t.flankSide||1;
+ // Move to the target's side and slightly behind its current line, then engage.
+ return {x:targetX+(-uz*side*6.5)-ux*2.5,z:targetZ+(ux*side*6.5)-uz*2.5};
+}
+function fleeEnemyGrenade(t,dt){
+ let threat=null,closest=Infinity;
+ for(const g of thrownGrenades){
+  if(g.team===t.team)continue;
+  const d=Math.hypot(g.mesh.position.x-t.group.position.x,g.mesh.position.z-t.group.position.z);
+  if(d<10&&d<closest){closest=d;threat=g;}
+ }
+ if(!threat)return false;
+ const dx=t.group.position.x-threat.mesh.position.x,dz=t.group.position.z-threat.mesh.position.z;
+ const len=Math.max(.01,Math.hypot(dx,dz));
+ const escape= Math.min(14,Math.max(7,10+(10-closest)*.7));
+ const gx=t.group.position.x+dx/len*escape,gz=t.group.position.z+dz/len*escape;
+ t.isCrouching=false;t.isSliding=false;t.grenadeEvadeUntil=performance.now()+900;
+ moveBotToward(t,gx,gz,13.5,dt);
+ setBotAnimation(t,'run');
+ return true;
+}
 function respawnBot(t,now,playCue=false){
- t.health=100;t.alive=true;t.knockedDown=false;t.group.rotation.set(0,0,0);t.group.visible=true;t.isCrouching=false;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.isCrouching=false;t.isSliding=false;t.slideUntil=0;t.slideCooldown=0;t.lastEnemyPosition=null;t.lastEnemySeen=0;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
+ t.health=100;t.alive=true;t.knockedDown=false;t.group.rotation.set(0,0,0);t.group.visible=true;t.isCrouching=false;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.isCrouching=false;t.isSliding=false;t.slideUntil=0;t.slideCooldown=0;t.lastEnemyPosition=null;t.lastEnemySeen=0;t.flankUntil=0;t.flankSide=targets.indexOf(t)%2===0?1:-1;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
  t.group.rotation.y=t.team==='blue'?0:Math.PI;t.sightTarget=null;t.sightPlayer=false;t.nextSense=0;
  t.coverUntil=0;t.coverPoint=null;t.coverThreat=null;t.inCover=false;t.evadeUntil=0;
  t.fireAt=now+250+Math.random()*250;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.grenadeAt=now+3500+Math.random()*2500;t.knockedDown=false;t.navHeading=t.team==='blue'?0:Math.PI;t.navBlockedSince=0;
@@ -633,6 +698,8 @@ function update(dt){
    if(!t.alive&&t.knockedDown){t.fallAge+=dt;const k=Math.min(1,t.fallAge/1.05);t.group.rotation.x=-k*1.48;t.group.position.y=t.fallStartY-.08*k;if(k>=1){t.group.visible=false;t.knockedDown=false;}}
    if(!t.alive&&performance.now()>t.respawn)respawnBot(t,performance.now(),true)
    if(!t.alive)continue;
+   // Grenade awareness overrides combat: sprint away from any nearby hostile grenade.
+   if(fleeEnemyGrenade(t,dt)){if(t.mixer)t.mixer.update(dt);continue;}
    // Combat priority: acquire the nearest enemy in a full scan, provided hard cover does not block line of sight.
    if(performance.now()>=t.nextSense){
     t.nextSense=performance.now()+85;
@@ -688,8 +755,12 @@ function update(dt){
     if(victimDistance<30){
      if(!t.inCover&&!firingBurst){
       if(approach>0){
-       const lateralX=(-vz*strafe)*.9,lateralZ=(vx*strafe)*.9;
-       const goalX=(isPlayer?camera.position.x:victim.group.position.x)+lateralX,goalZ=(isPlayer?camera.position.z:victim.group.position.z)+lateralZ;
+       const targetX=isPlayer?camera.position.x:victim.group.position.x,targetZ=isPlayer?camera.position.z:victim.group.position.z;
+       const flank=chooseFlankPoint(t,targetX,targetZ,now);
+       const flankDistance=Math.hypot(flank.x-t.group.position.x,flank.z-t.group.position.z);
+       // First take a side route; only close directly once the flank point is reached.
+       const goalX=flankDistance>2.2?flank.x:targetX+lateralXFallback(t,strafe,vx,vz);
+       const goalZ=flankDistance>2.2?flank.z:targetZ+lateralZFallback(t,strafe,vx,vz);
        if(now>=t.slideCooldown&&victimDistance>4.5&&victimDistance<17&&Math.random()<.035){t.slideUntil=now+430;t.slideCooldown=now+2600+Math.random()*1800;t.isSliding=true;t.slideDirection=new THREE.Vector3(goalX-t.group.position.x,0,goalZ-t.group.position.z).normalize();}
        if(now>=t.slideUntil)t.isSliding=false;
        moveBotToward(t,goalX,goalZ,t.isSliding?11.5:dodging?8.5:7.2,dt);
