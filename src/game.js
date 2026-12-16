@@ -156,7 +156,7 @@ function createTarget(x,z,index){
  const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random()};
+ const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0};
  targets.push(target);
  return target;
 }
@@ -186,7 +186,7 @@ function shoot(){
 }
 function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
 function startGame(){
- score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.fireAt=performance.now()+1000+Math.random()*1200}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.fireAt=performance.now()+1000+Math.random()*1200}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -243,16 +243,38 @@ function update(dt){
   for(const t of targets){
    if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.fireAt=performance.now()+900+Math.random()*700}
    if(!t.alive)continue;
-   const opponents=targets.filter(other=>other.alive&&other.team!==t.team);
-   let victim=null,victimDistance=Infinity,isPlayer=false;
-   if(t.team==='red'&&!playerRespawning){
-    const pd=Math.hypot(camera.position.x-t.group.position.x,camera.position.z-t.group.position.z);
-    victimDistance=pd;isPlayer=true;
+   // Bots can acquire opponents only inside their forward vision cone and with a clear ray to the target.
+   if(performance.now()>=t.nextSense){
+    t.nextSense=performance.now()+180;
+    t.sightTarget=null;t.sightPlayer=false;
+    const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
+    const facing=new THREE.Vector3(Math.sin(t.group.rotation.y),0,-Math.cos(t.group.rotation.y));
+    let nearest=Infinity;
+    const canSee=(point,distance)=>{
+     if(distance>42)return false;
+     const toward=point.clone().sub(eye);toward.y=0;
+     if(toward.lengthSq()<.001)return true;
+     toward.normalize();
+     if(facing.dot(toward)<-.342)return false;
+     const rayDir=point.clone().sub(eye).normalize();
+     raycaster.set(eye,rayDir);raycaster.far=distance-.35;
+     return raycaster.intersectObjects(worldSolids,false).length===0;
+    };
+    if(t.team==='red'&&!playerRespawning){
+     const playerPoint=new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z);
+     const pd=eye.distanceTo(playerPoint);
+     if(pd<nearest&&canSee(playerPoint,pd)){nearest=pd;t.sightPlayer=true}
+    }
+    for(const other of targets){
+     if(!other.alive||other.team===t.team)continue;
+     const point=new THREE.Vector3(other.group.position.x,1.48,other.group.position.z);
+     const d=eye.distanceTo(point);
+     if(d<nearest&&canSee(point,d)){nearest=d;t.sightTarget=other;t.sightPlayer=false}
+    }
    }
-   for(const other of opponents){
-    const d=Math.hypot(other.group.position.x-t.group.position.x,other.group.position.z-t.group.position.z);
-    if(d<victimDistance){victim=other;victimDistance=d;isPlayer=false}
-   }
+   const victim=t.sightTarget;
+   const isPlayer=t.sightPlayer;
+   const victimDistance=victim?Math.hypot(victim.group.position.x-t.group.position.x,victim.group.position.z-t.group.position.z):isPlayer?Math.hypot(camera.position.x-t.group.position.x,camera.position.z-t.group.position.z):Infinity;
    if(victim||isPlayer){
     const vx=(isPlayer?camera.position.x:victim.group.position.x)-t.group.position.x;
     const vz=(isPlayer?camera.position.z:victim.group.position.z)-t.group.position.z;
