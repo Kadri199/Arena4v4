@@ -467,13 +467,24 @@ function spawnBotTracer(bot,targetPoint){
 function updateTracers(dt){
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.age+=dt;t.line.material.opacity=Math.max(0,1-t.age/.12);if(t.age>=.12){scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();tracers.splice(i,1);}}
 }
+function ensureSniperHitboxes(target){
+ if(target.sniperHitMeshes)return target.sniperHitMeshes;
+ const proxyMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(.82,.88,.62),proxyMat);
+ chest.position.set(0,1.18,0);chest.userData.target=target;chest.userData.isHead=false;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.235,12,10),proxyMat);
+ head.position.set(0,1.73,0);head.userData.target=target;head.userData.isHead=true;
+ target.group.add(chest,head);
+ target.sniperHitMeshes=[chest,head];
+ return target.sniperHitMeshes;
+}
 function distanceDamage(base, distance, range=75, maxDrop=.7){const falloff=THREE.MathUtils.clamp(Math.max(0,distance-5)/Math.max(1,range-5),0,1);return Math.max(1,Math.round(base*(1-maxDrop*falloff)));}
 function shoot(){
  const now=performance.now();
  if(selectedWeapon==='sniper'){
   if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;triggerMuzzle(sniperMuzzle);
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
-  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(arenaCollisionObjects,false);
+  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>ensureSniperHitboxes(t)),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(arenaCollisionObjects,false);
   if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
   $('ammo').textContent=sniperAmmo;$('reserve').textContent=sniperReserve;return;
  }
