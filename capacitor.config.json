@@ -1,0 +1,8 @@
+{
+  "appId": "dz.kadri.arena4v4",
+  "appName": "Arena 4v4",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
