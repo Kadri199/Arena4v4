@@ -266,7 +266,7 @@ function updateGrenadeTrajectory(){
  if(points.length>1){const curve=new THREE.CatmullRomCurve3(points);trajectoryLine=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*3),.075,7,false),trajectoryMaterial);scene.add(trajectoryLine);}
 }
 function releaseGrenade(){
- if(!grenadeHeld)return;const fuseAge=grenadeHoldTime;grenadeHoldTime=0;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;
+ if(!grenadeHeld)return;const fuseAge=grenadeHoldTime;grenadeHoldTime=0;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=selectedWeapon==='rifle';sniperWeapon.visible=selectedWeapon==='sniper';
  if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}
  if(grenadeCount<=0){showToast('NO GRENADES LEFT');return;}
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
@@ -401,7 +401,7 @@ $('deploy').addEventListener('click',startGame);$('resume').addEventListener('cl
 $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 $('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
-function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;weapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
+function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;weapon.visible=false;sniperWeapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('sniper');if(e.code==='KeyC'){if((keys.ShiftLeft||keys.ShiftRight)&&beginSlide()){}else isCrouching=true;}if(e.code==='Escape'&&running&&!paused)pauseGame()});
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC'&&!isSliding)isCrouching=false});
 
