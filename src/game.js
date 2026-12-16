@@ -540,6 +540,11 @@ $('mobile-jump')?.addEventListener('touchstart',e=>{e.preventDefault();keys.Spac
 $('mobile-jump')?.addEventListener('touchend',()=>keys.Space=false);
 $('mobile-crouch')?.addEventListener('touchstart',e=>{e.preventDefault();isCrouching=true},{passive:false});
 $('mobile-crouch')?.addEventListener('touchend',()=>isCrouching=false);
+function bindTouchAction(id,down,up=()=>{}){const el=$(id);if(!el)return;el.addEventListener('pointerdown',e=>{e.preventDefault();down();el.setPointerCapture?.(e.pointerId)},{passive:false});const release=e=>{e.preventDefault?.();up()};el.addEventListener('pointerup',release);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);}
+bindTouchAction('mobile-slide',()=>{if(!beginSlide())isCrouching=true},()=>{if(!isSliding)isCrouching=false});
+bindTouchAction('mobile-interact',()=>{keys.KeyF=true});
+$('mobile-switch')?.addEventListener('click',()=>selectWeapon(selectedWeapon==='sniper'?'rifle':'sniper'));
+
 function findCoverPoint(bot,enemyPoint){
  const origin=new THREE.Vector3(bot.group.position.x,1.45,bot.group.position.z);
  let best=null,bestDistance=Infinity;
