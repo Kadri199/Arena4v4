@@ -733,7 +733,7 @@ function update(dt){
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
     let nearest=Infinity,nearestBlocked=null,nearestBlockedDistance=Infinity,blockedPlayer=false;
     const canSee=(point,distance)=>{
-     if(distance>32)return false;
+     if(distance>72)return false;
      const rayDir=point.clone().sub(eye).normalize();
      sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
      return sightRaycaster.intersectObjects(arenaCollisionObjects,false).length===0;
@@ -742,14 +742,14 @@ function update(dt){
      const playerPoint=new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z);
      const pd=eye.distanceTo(playerPoint);
      if(pd<nearest&&canSee(playerPoint,pd)){nearest=pd;t.sightPlayer=true;t.targetVisible=true;}
-     else if(pd<nearestBlockedDistance&&pd<32){nearestBlockedDistance=pd;nearestBlocked=null;blockedPlayer=true;}
+     else if(pd<nearestBlockedDistance&&pd<72){nearestBlockedDistance=pd;nearestBlocked=null;blockedPlayer=true;}
     }
     for(const other of targets){
      if(!other.alive||other.team===t.team)continue;
      const point=new THREE.Vector3(other.group.position.x,1.48,other.group.position.z);
      const d=eye.distanceTo(point);
      if(d<nearest&&canSee(point,d)){nearest=d;t.sightTarget=other;t.sightPlayer=false;t.targetVisible=true;}
-     else if(d<nearestBlockedDistance&&d<32){nearestBlockedDistance=d;nearestBlocked=other;blockedPlayer=false;}
+     else if(d<nearestBlockedDistance&&d<72){nearestBlockedDistance=d;nearestBlocked=other;blockedPlayer=false;}
     }
     // Pursue opponents behind cover; weapons remain line-of-sight gated.
     if(!t.sightTarget&&!t.sightPlayer&&nearestBlockedDistance<Infinity){
