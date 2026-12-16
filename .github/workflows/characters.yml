@@ -19,7 +19,7 @@ on:
         default: low
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-characters:
@@ -56,6 +56,23 @@ jobs:
         run: |
           find build/arena-characters -maxdepth 3 -type f -printf '%p %k KB\\n'
           node character-lab/validate-glb.mjs build/arena-characters
+
+      - name: Publish validated GLBs to the stable asset branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/arena4v4-publish
+          cp build/arena-characters/*.glb /tmp/arena4v4-publish/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan publish-character-assets
+          git rm -rf . || true
+          mkdir -p assets/characters
+          cp /tmp/arena4v4-publish/*.glb assets/characters/
+          git add assets/characters/*.glb
+          git commit -m "Publish validated Arena4v4 character GLBs"
+          git push --force origin HEAD:refs/heads/character-assets
 
       - name: Upload character GLBs
         uses: actions/upload-artifact@v4
