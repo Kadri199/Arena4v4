@@ -204,10 +204,10 @@ function createTarget(x,z,index){
  const botRifle=new THREE.Group();botRifle.position.set(.13,1.12,-.32);botRifle.rotation.x=-.12;g.add(botRifle);
  const botBody=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.48),gunMat);botRifle.add(botBody);
  const botBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.34,8),edgeMat);botBarrel.rotation.x=Math.PI/2;botBarrel.position.z=-.36;botRifle.add(botBarrel);
- const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
+ const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);\n const botMuzzle=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95}));botMuzzle.rotation.x=-Math.PI/2;botMuzzle.position.set(0,.02,-.64);botMuzzle.visible=false;botRifle.add(botMuzzle);\n const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,.02,-.62);botRifle.add(botMuzzleLight);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0};
+ const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0};
  hitMeshes.forEach(m=>{m.userData.target=target});
  targets.push(target);
  return target;
@@ -230,11 +230,11 @@ function sound(type){
   audioContext??=new (window.AudioContext||window.webkitAudioContext)();
   if(audioContext.state==='suspended')audioContext.resume();
   const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
-  const settings={shot:[105,.055,'sawtooth'],hit:[420,.08,'triangle'],death:[95,.22,'sine'],respawn:[660,.12,'sine'],step:[72,.035,'triangle']};
+  const settings={shot:[105,.055,'sawtooth'],botShot:[72,.105,'sawtooth'],hit:[420,.08,'triangle'],death:[95,.22,'sine'],respawn:[660,.12,'sine'],step:[72,.035,'triangle']};
   const [freq,duration,wave]=settings[type]||settings.hit;osc.type=wave;osc.frequency.setValueAtTime(freq,now);
-  if(type==='shot')osc.frequency.exponentialRampToValueAtTime(42,now+duration);
+  if(type==='shot'||type==='botShot')osc.frequency.exponentialRampToValueAtTime(type==='botShot'?28:42,now+duration);
   if(type==='death')osc.frequency.exponentialRampToValueAtTime(38,now+duration);
-  gain.gain.setValueAtTime(type==='shot'?.075:.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+  gain.gain.setValueAtTime(type==='botShot'?.12:type==='shot'?.075:.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
   osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration);
  }catch(e){}
 }
@@ -366,7 +366,7 @@ function update(dt){
   direction.set(cleanSide,0,-cleanForward);
   if(direction.lengthSq()>1)direction.normalize();
   const sprint=(keys.ShiftLeft||keys.ShiftRight)&&!isCrouching;
-  const speed=sprint?8.0:(isCrouching?1.65:5.4);
+  const speed=sprint?10.5:(isCrouching?1.65:6.2);
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
   const step=move.clone().multiplyScalar(speed*dt);
   const radius=.43;
@@ -401,7 +401,7 @@ function update(dt){
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
     let nearest=Infinity;
     const canSee=(point,distance)=>{
-     if(distance>42)return false;
+     if(distance>60)return false;
      const toward=point.clone().sub(eye);toward.y=0;
      if(toward.lengthSq()<.001)return true;
      toward.normalize();
@@ -445,21 +445,21 @@ function update(dt){
     if(now>=t.nextBurstAt){t.burstUntil=now+520;t.nextBurstAt=now+1550+Math.random()*950;}
     const firingBurst=now<t.burstUntil;
     const strafe=(dodging?t.evadeSide*1.25:Math.sin(clock.elapsedTime*1.25+t.phase)*.28);
-    if(victimDistance<42){
+    if(victimDistance<58){
      if(!t.inCover&&!firingBurst){
       if(approach>0){
        const lateralX=(-vz*strafe)*.9,lateralZ=(vx*strafe)*.9;
-       moveBotToward(t,(isPlayer?camera.position.x:victim.group.position.x)+lateralX,(isPlayer?camera.position.z:victim.group.position.z)+lateralZ,dodging?4.2:3.1,dt);
+       moveBotToward(t,(isPlayer?camera.position.x:victim.group.position.x)+lateralX,(isPlayer?camera.position.z:victim.group.position.z)+lateralZ,dodging?5.2:4.6,dt);
       }else{
        const sx=-vz*strafe,sz=vx*strafe;
-       moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?3.6:1.8,dt);
+       moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?4.4:2.5,dt);
       }
      }
      if(t.isMoving){setBotAnimation(t,t.isCrouching?'crouchWalk':dodging?'run':approach<0?'crouchWalk':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
     }
-    if(victimDistance<34&&firingBurst&&performance.now()>t.fireAt){
-     t.fireAt=performance.now()+1250+Math.random()*950;
+    if(victimDistance<48&&firingBurst&&performance.now()>t.fireAt){
+     t.fireAt=performance.now()+1250+Math.random()*950;sound('botShot');\n     if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=2.2;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},65)}\n     if(Math.random()<.12&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t.team==='blue'?'Contact! Engaging!':'Enemy spotted! Fire!');u.lang='en-US';u.rate=1.12;u.pitch=t.team==='blue'?.92:0.78;u.volume=.7;speechSynthesis.speak(u)}
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
      if(Math.random()<accuracy){
       if(isPlayer){
@@ -486,7 +486,7 @@ function update(dt){
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
     t.group.rotation.y=Math.atan2(-seekDX,-seekDZ);
-    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,3.0,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run');}
+    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,4.0,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run');}
     else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
    if(t.mixer){t.mixer.update(dt);if(t.model){t.model.position.x=t.modelRootX;t.model.position.z=t.modelRootZ;}}
