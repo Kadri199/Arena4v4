@@ -7,14 +7,14 @@ const manifest=path.join(root,'android/app/src/main/AndroidManifest.xml');
 if(!fs.existsSync(manifest))throw new Error('Capacitor Android manifest not found');
 let xml=fs.readFileSync(manifest,'utf8');
 if(!xml.includes('android:screenOrientation="landscape"')){
-  xml=xml.replace(/<activity\\b/, '<activity android:screenOrientation="landscape"');
+  xml=xml.replace(/<activity\b/, '<activity android:screenOrientation="landscape"');
 }
 if(!xml.includes('android.permission.INTERNET')){
-  xml=xml.replace(/<application/, '<uses-permission android:name="android.permission.INTERNET" />\\n    <application');
+  xml=xml.replace(/<application/, '<uses-permission android:name="android.permission.INTERNET" />\n    <application');
 }
 xml=xml.replace(/android:icon="@[^"]+"/, 'android:icon="@mipmap/ic_launcher"');
 xml=xml.replace(/android:roundIcon="@[^"]+"/, 'android:roundIcon="@mipmap/ic_launcher"');
-if(!xml.includes('android:icon='))xml=xml.replace(/<application\\b/, '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"');
+if(!xml.includes('android:icon='))xml=xml.replace(/<application\b/, '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"');
 fs.writeFileSync(manifest,xml);
 
 const svg=path.join(root,'assets/arena4x4-icon.svg');
@@ -37,11 +37,11 @@ fs.writeFileSync(path.join(anydpi,'ic_launcher.xml'),[
 '    <background android:drawable="@color/ic_launcher_background"/>',
 '    <foreground android:drawable="@drawable/ic_launcher_foreground"/>',
 '</adaptive-icon>',''
-].join('\\n'));
+].join('\n'));
 const values=path.join(res,'values');
 fs.mkdirSync(values,{recursive:true});
 fs.writeFileSync(path.join(values,'ic_launcher_background.xml'),[
 '<?xml version="1.0" encoding="utf-8"?>',
 '<resources><color name="ic_launcher_background">#17191D</color></resources>',''
-].join('\\n'));
+].join('\n'));
 console.log('Configured landscape mode and generated native Arena4x4 launcher icons (legacy + adaptive).');
