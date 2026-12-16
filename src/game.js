@@ -173,7 +173,7 @@ function capsule(parent,material,radius,length,x,y,z){
 }
 function createTarget(x,z,index){
  const team=index<3?'blue':'red';const teamMat=team==='blue'?armorBlue:armorRed;
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=team==='blue'?0:Math.PI;scene.add(g);
  const torso=capsule(g,teamMat,.31,.55,0,1.22,0);torso.scale.set(1,1.1,.68);
  const plate=new THREE.Mesh(new THREE.BoxGeometry(.48,.35,.12),armorDark);plate.position.set(0,1.35,-.19);g.add(plate);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),helmetMat);head.position.set(0,1.82,0);head.scale.set(1,.95,.95);head.castShadow=true;g.add(head);
@@ -205,7 +205,7 @@ function createTarget(x,z,index){
  targets.push(target);
  return target;
 }
-[[-26,15],[-8,30],[13,18],[-19,-16],[-7,-29],[9,-18],[23,-31]].forEach((p,i)=>createTarget(p[0],p[1],i));
+[[-18,34],[0,29],[18,34],[-24,-34],[-8,-29],[8,-29],[24,-34]].forEach((p,i)=>createTarget(p[0],p[1],i));
 loadTeamCharacter('blue');loadTeamCharacter('red');
 const raycaster=new THREE.Raycaster();raycaster.far=100;
 const sightRaycaster=new THREE.Raycaster();
@@ -256,7 +256,7 @@ function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false
 let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 function startGame(){
  sound('respawn');voiceCallout('Move out. Stay alert.');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.coverUntil=0;bot.coverPoint=null;bot.coverThreat=null;bot.inCover=false;bot.fireAt=performance.now()+250+Math.random()*350}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,39);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.group.rotation.y=bot.team==='blue'?0:Math.PI;bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.coverUntil=0;bot.coverPoint=null;bot.coverThreat=null;bot.inCover=false;bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -347,7 +347,7 @@ function update(dt){
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   if(fireHeld)shoot();
   for(const t of targets){
-   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.fireAt=performance.now()+500}
+   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.group.rotation.y=t.team==='blue'?0:Math.PI;t.fireAt=performance.now()+500}
    if(!t.alive)continue;
    // Combat priority: acquire the nearest enemy in a full scan, provided hard cover does not block line of sight.
    if(performance.now()>=t.nextSense){
@@ -432,9 +432,15 @@ function update(dt){
    }else if(t.inCover){
     setBotAnimation(t,'crouch');
    }else{
-    t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.4;
-    t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
-    t.group.rotation.y=t.phase+clock.elapsedTime*.22;
+    const enemyLaneZ=t.team==='blue'?-5:5;
+    const seekX=t.baseX*.28,seekZ=enemyLaneZ;
+    const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
+    t.group.rotation.y=Math.atan2(seekDX,-seekDZ);
+    if(seekDist>2){const sx=seekDX/seekDist*dt*1.55,sz=seekDZ/seekDist*dt*1.55;
+     const clear=(x,z)=>worldSolids.every(s=>Math.abs(x-s.position.x)>=s.scale.x/2+.48||Math.abs(z-s.position.z)>=s.scale.z/2+.48||s.position.y+s.scale.y/2<.15||s.position.y-s.scale.y/2>1.8);
+     if(clear(t.group.position.x+sx,t.group.position.z))t.group.position.x+=sx;
+     if(clear(t.group.position.x,t.group.position.z+sz))t.group.position.z+=sz;
+    }
     setBotAnimation(t,'walk');
    }
    if(t.mixer)t.mixer.update(dt);
