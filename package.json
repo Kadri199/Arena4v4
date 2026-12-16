@@ -1,0 +1,17 @@
+{
+  "name": "arena4v4-android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web": "node scripts/copy-web.js",
+    "build:android": "npm run build:web && npx cap add android && node scripts/prepare-android.js && npx cap sync android && cd android && chmod +x gradlew && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
