@@ -195,14 +195,23 @@ const sight=gunBox(weapon,0,.14,-.12,.07,.09,.12,polymer);
 gunBox(weapon,0,.195,-.12,.025,.018,.07,edgeMat);
 const viewSleeve=new THREE.MeshStandardMaterial({color:0x3a4548,roughness:.94});
 const viewGlove=new THREE.MeshStandardMaterial({color:0x202629,roughness:.9});
-function viewArm(a,b,r,material){
+function viewArm(parent,a,b,r,material){
  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.04,delta.length()-r*2),4,8),material);
- m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());weapon.add(m);return m;
+ m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());parent.add(m);return m;
 }
-viewArm([-.38,-.30,.10],[-.10,-.12,-.34],.105,viewSleeve);
-viewArm([.39,-.31,.12],[.11,-.12,-.02],.105,viewSleeve);
-for(const p of [[-.10,-.12,-.34],[.11,-.12,-.02]]){const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),viewGlove);hand.position.set(...p);weapon.add(hand);}
+function attachTwoHandGrip(parent,frontHandZ=-.34){
+ viewArm(parent,[-.38,-.30,.10],[-.10,-.12,frontHandZ],.105,viewSleeve);
+ viewArm(parent,[.39,-.31,.12],[.11,-.12,-.02],.105,viewSleeve);
+ for(const p of [[-.10,-.12,frontHandZ],[.11,-.12,-.02]]){
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),viewGlove);hand.position.set(...p);parent.add(hand);
+  for(let finger=0;finger<3;finger++){
+   const f=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.055,3,6),viewGlove);
+   f.position.set(p[0]+(finger-1)*.025,p[1]-.055,p[2]-.025);f.rotation.x=.9;parent.add(f);
+  }
+ }
+}
+attachTwoHandGrip(weapon,-.34);
 const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,.02,-.78);weapon.add(muzzleFlash);
 const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
 function addMuzzleEffect(parent,z){
@@ -515,6 +524,7 @@ const sniperScope=new THREE.Group();sniperScope.position.set(0,.17,-.13);sniperW
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,16),gunMat);scopeTube.rotation.x=Math.PI/2;sniperScope.add(scopeTube);
 for(const z of [-.19,0]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.078,.012,8,20),edgeMat);ring.position.z=z;sniperScope.add(ring);}
 gunBox(sniperWeapon,0,-.20,.08,.08,.18,.14,polymer);
+attachTwoHandGrip(sniperWeapon,-.48);
 const sniperMuzzle=addMuzzleEffect(sniperWeapon,-.94);
 const scopeOverlay=document.createElement('div');scopeOverlay.id='sniper-scope-overlay';scopeOverlay.innerHTML='<div class="scope-ring"></div><i class="scope-v"></i><i class="scope-h"></i><b class="scope-center"></b>';
 Object.assign(scopeOverlay.style,{position:'fixed',inset:'0',zIndex:'30',display:'none',pointerEvents:'none',background:'radial-gradient(circle,transparent 0 34%,rgba(0,0,0,.88) 35% 100%)'});
@@ -587,7 +597,7 @@ function findCoverPoint(bot,enemyPoint){
    for(const wall of arenaCollisionObjects){
     if(Math.abs(x-wall.position.x)<wall.scale.x/2+.48&&Math.abs(z-wall.position.z)<wall.scale.z/2+.48&&wall.position.y+wall.scale.y/2>.2&&wall.position.y-wall.scale.y/2<1.8){occupied=true;break}
    }
-   if(!occupied){best=new THREE.Vector3(x,0,z);bestDistance=d}
+   if(!collidesWithArena(x,z,.48,0,1.72)){best=new THREE.Vector3(x,0,z);bestDistance=d}
   }
  }
  return best;
