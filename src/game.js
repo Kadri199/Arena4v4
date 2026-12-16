@@ -131,7 +131,11 @@ function setBotAnimation(t,kind){
  if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
  if(t.activeClip===clip)return;
  if(t.activeAction)t.activeAction.fadeOut(.12);
- t.activeAction=t.mixer.clipAction(clip);t.activeAction.reset().fadeIn(.12).play();t.activeClip=clip;
+ t.activeAction=t.mixer.clipAction(clip);t.activeAction.reset().fadeIn(.12).play();
+ // Hold idle and crouch poses on a stable frame: these imported clips contain foot/root motion.
+ if(kind==='idle'||kind==='crouch'){t.activeAction.time=Math.min(.12,clip.duration*.15);t.activeAction.paused=true;}
+ else t.activeAction.paused=false;
+ t.activeClip=clip;
 }
 async function loadTeamCharacter(team){
  const file=team==='blue'?'Arena_Hero_Blue.glb':'Arena_Hero_Red.glb';
@@ -143,7 +147,9 @@ async function loadTeamCharacter(team){
   const maxFootprint=Math.max(size.x,size.z,.01);
   const scale=Math.min(1.72/Math.max(size.y,.01),.82/maxFootprint);
   for(const t of targets.filter(x=>x.team===team)){
-   const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);model.rotation.y=Math.PI; // GLB assets face +Z; match the game's -Z character-forward convention.
+   const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);
+   // The blue and red GLBs have opposite authored forward axes. Normalize each independently.
+   model.rotation.y=team==='blue'?0:Math.PI;
    const b=new THREE.Box3().setFromObject(model),center=b.getCenter(new THREE.Vector3());
    model.position.set(-center.x,-b.min.y,-center.z);
    model.updateMatrixWorld(true);
