@@ -161,7 +161,7 @@ function createTarget(x,z,index){
 [[-19,-16],[-7,-29],[9,-18],[23,-31],[-26,15],[-8,30],[13,18],[29,8]].forEach((p,i)=>createTarget(p[0],p[1],i));
 const raycaster=new THREE.Raycaster();raycaster.far=100;
 const clock=new THREE.Clock();
-const keys={};let yaw=0,pitch=0,ammo=30,reserve=120,health=100,kills=0,score=0,timeLeft=600;
+const keys={};let yaw=0,pitch=0,ammo=30,reserve=120,health=100,kills=0,score=0,timeLeft=240;
 let running=false,paused=false,reloading=false,fireHeld=false,lastShot=0,recoil=0,damageFlash=0;
 const velocity=new THREE.Vector3(),direction=new THREE.Vector3(),move=new THREE.Vector3();
 const toast=$('toast');
@@ -178,10 +178,11 @@ function shoot(){
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score+=100;$('health').textContent=health;$('clock').dataset.kills=kills;document.querySelector('.blue-score').textContent=score/100;showToast(hit.userData.isHead?'HEADSHOT  +100':'TARGET ELIMINATED  +100')}
+  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'TARGET ELIMINATED');if(score>=30)endMatch()}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
+function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
 function startGame(){
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
@@ -190,6 +191,7 @@ function pauseGame(){if(!running)return;paused=true;$('pause').classList.remove(
 function resumeGame(){paused=false;$('pause').classList.add('hidden');if(!isTouch)renderer.domElement.requestPointerLock?.()}
 $('deploy').addEventListener('click',startGame);$('resume').addEventListener('click',resumeGame);
 $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
+$('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Escape'&&running&&!paused)pauseGame()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
@@ -259,13 +261,13 @@ function update(dt){
      health=Math.max(0,health-8);$('health').textContent=health;$('health-fill').style.width=health+'%';
      $('damage-overlay').classList.add('active');setTimeout(()=>$('damage-overlay').classList.remove('active'),180);
      if(health<=0&&!playerRespawning){
-      playerRespawning=true;showToast('YOU ARE DOWN — RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
+      playerRespawning=true;showToast('YOU ARE DOWN — RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch();
       setTimeout(()=>{camera.position.set(0,1.72,17);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false},1900);
      }
     }
    }
   }
-  timeLeft-=dt;if(timeLeft<0)timeLeft=600;
+  timeLeft=Math.max(0,timeLeft-dt);if(timeLeft===0)endMatch();
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
  }
  recoil=THREE.MathUtils.lerp(recoil,0,Math.min(1,dt*11));
