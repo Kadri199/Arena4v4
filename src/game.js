@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ba9ad);
 scene.fog = new THREE.FogExp2(0x9ba9ad, 0.0085);
 const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, 0.08, 260);
-camera.position.set(0,1.72,19);
+camera.position.set(0,1.72+groundHeightAt(0,23),23);
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({antialias:!isTouch, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.25:1.7));
@@ -63,195 +63,45 @@ glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}
 };
 const boxGeo = new THREE.BoxGeometry(1,1,1);
 const worldSolids=[];
-const ARENA_SCALE=.38;
-function box(x,y,z,sx,sy,sz,mat,shadow=true){
- const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*ARENA_SCALE,y*ARENA_SCALE,z*ARENA_SCALE);m.scale.set(sx*ARENA_SCALE,sy*ARENA_SCALE,sz*ARENA_SCALE);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;
-}
-function cylinder(x,y,z,rt,rb,h,mat,segments=12){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*ARENA_SCALE,rb*ARENA_SCALE,h*ARENA_SCALE,segments),mat);m.position.set(x*ARENA_SCALE,y*ARENA_SCALE,z*ARENA_SCALE);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
-}
-// Arena layout based on the supplied top-down reference:
-// red spawn north, blue spawn south, central warehouse, two side courtyards,
-// diagonal raised platforms and scattered low cover.
+const ARENA_SCALE=.5;
+const worldSolids=[],walkableRamps=[];
+function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
+function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
+function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
 box(0,-.3,0,108,.6,124,mats.ground);
-const grid=new THREE.GridHelper(41,41,0x818b86,0x818b86);
-grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.09;scene.add(grid);
-
-// Distinct obstacle finishes: faded brick, pale plaster, olive concrete and rust-stained panels.
-const obstacleFinishes=[
- new THREE.MeshStandardMaterial({color:0xb0a18a,map:makeBrickTexture(),roughness:.98}),
- new THREE.MeshStandardMaterial({color:0xaaa99c,map:makePlasterTexture(),roughness:.98}),
- new THREE.MeshStandardMaterial({color:0x777d70,roughness:.96}),
- new THREE.MeshStandardMaterial({color:0x78675a,roughness:.96}),
- new THREE.MeshStandardMaterial({color:0x5d6b70,roughness:.9})
-];
-const obstacleTrim=[
- new THREE.MeshStandardMaterial({color:0x343f42,roughness:.82}),
- new THREE.MeshStandardMaterial({color:0x9b7441,roughness:.78}),
- new THREE.MeshStandardMaterial({color:0x68766b,roughness:.92})
-];
-let obstacleIndex=0;
-function wall(x,z,length,height=5,thickness=1.15,alongX=true,mat=mats.darkConcrete){
- const index=obstacleIndex++,finish=obstacleFinishes[(index*3+Math.abs(Math.round(x+z)))%obstacleFinishes.length];
- const m=alongX?box(x,height/2,z,length,height,thickness,finish):box(x,height/2,z,thickness,height,length,finish);
- // Give every wall a readable silhouette: contrasting coping, corner piers and occasional painted bands.
- const trim=obstacleTrim[index%obstacleTrim.length],cap=.16,post=Math.max(.34,thickness*.42);
- if(alongX){
-  box(x,height+.04,z,length+.12,cap,thickness+.16,trim,false);
-  box(x-length/2+post/2,height*.48,z,post,height*.96,thickness+.12,obstacleFinishes[(index+2)%obstacleFinishes.length],false);
-  box(x+length/2-post/2,height*.48,z,post,height*.96,thickness+.12,obstacleFinishes[(index+4)%obstacleFinishes.length],false);
-  if(index%3===0)box(x,height*.52,z-thickness*.51,length*.34,.22,.045,trim,false);
- }else{
-  box(x,height+.04,z,thickness+.16,cap,length+.12,trim,false);
-  box(x,height*.48,z-length/2+post/2,thickness+.12,height*.96,post,obstacleFinishes[(index+2)%obstacleFinishes.length],false);
-  box(x,height*.48,z+length/2-post/2,thickness+.12,height*.96,post,obstacleFinishes[(index+4)%obstacleFinishes.length],false);
-  if(index%3===0)box(x-thickness*.51,height*.52,z,.045,.22,length*.34,trim,false);
- }
- return m;
-}
-function lowCover(x,z,sx=4,sz=1.3,h=1.15,mat=mats.concrete,rot=0){
- const palette=[mats.sandbag,mats.container,mats.concrete,obstacleFinishes[2],obstacleFinishes[3]];
- const chosen=mat===mats.concrete?palette[obstacleIndex++%palette.length]:mat;
- const m=box(x,h/2,z,sx,h,sz,chosen);m.rotation.y=rot;
- // A contrasting upper lip makes low cover visible against the ground at a distance.
- const lip=box(x,h+.035,z,sx+.08,.07,sz+.08,obstacleTrim[(Math.round(Math.abs(x+z)))%obstacleTrim.length],false);lip.rotation.y=rot;
- return m;
-}
-function diamondCover(x,z,size=2.3){
- const m=box(x,.62,z,size,1.24,size,mats.concrete);m.rotation.y=Math.PI/4;
- const cap=box(x,1.27,z,size+.12,.08,size+.12,mats.yellow,false);cap.rotation.y=Math.PI/4;
-}
-function raisedPlatform(x,z,w=10,d=9,h=1.25){
- box(x,h/2,z,w,h,d,mats.concrete);
- box(x,h+.045,z,w+.12,.09,d+.12,mats.yellow,false);
- // Short, broad diagonal approach ramp; the low profile keeps it jump-accessible.
- const ramp=new THREE.Mesh(new THREE.BoxGeometry(w*.78*ARENA_SCALE,.16*ARENA_SCALE,d*.72*ARENA_SCALE),mats.concrete);
- ramp.position.set((x-(w*.72))*ARENA_SCALE,h*.43*ARENA_SCALE,(z+d*.55)*ARENA_SCALE);ramp.rotation.z=-Math.atan2(h,w*.9);
- ramp.castShadow=true;ramp.receiveShadow=true;scene.add(ramp);
-}
-
-// Outer side boundaries; the end walls are formed by the two spawn compounds.
-wall(-53,0,120,7,1.6,false);
-wall(53,0,120,7,1.6,false);
-
-// RED spawn compound — north/top. Four separated entrance gaps face the arena.
-wall(0,-59,70,5.2,1.6,true);
-wall(-35,-50,18,5.2,1.6,false);
-wall(35,-50,18,5.2,1.6,false);
-wall(-35,-41.5,10,4.8,1.3,true);
-wall(-10,-41.5,10,4.8,1.3,true);
-wall(10,-41.5,10,4.8,1.3,true);
-wall(35,-41.5,10,4.8,1.3,true);
-
-// BLUE spawn compound — south/bottom, mirrored.
-wall(0,59,70,5.2,1.6,true);
-wall(-35,50,18,5.2,1.6,false);
-wall(35,50,18,5.2,1.6,false);
-wall(-35,41.5,10,4.8,1.3,true);
-wall(-10,41.5,10,4.8,1.3,true);
-wall(10,41.5,10,4.8,1.3,true);
-wall(35,41.5,10,4.8,1.3,true);
-
-// Central warehouse footprint: deliberately broken walls leave several entries.
-wall(-14,0,22,4.3,1.2,false);
-wall(14,0,22,4.3,1.2,false);
-wall(-7,-11,14,4.3,1.2,true);
-wall(8,-11,12,4.3,1.2,true);
-wall(-8,11,12,4.3,1.2,true);
-wall(8,11,12,4.3,1.2,true);
-// Interior warehouse barriers and a central circular drum.
-lowCover(-7,-3,5,1.15,1.05);
-lowCover(7,3,5,1.15,1.05);
-lowCover(0,-6,4.4,1.1,1.05,mats.sandbag);
-lowCover(0,6,4.4,1.1,1.05,mats.sandbag);
-cylinder(0,.72,0,.95,.95,1.44,mats.metal,16);
-cylinder(0,1.47,0,.68,.68,.1,mats.yellow,16);
-
-// WEST and EAST courtyards, each with an opening toward the middle lanes.
-wall(-39,0,13,4.2,1.15,false);
-wall(-39,-10,13,4.2,1.15,true);
-wall(-39,10,13,4.2,1.15,true);
-wall(39,0,13,4.2,1.15,false);
-wall(39,-10,13,4.2,1.15,true);
-wall(39,10,13,4.2,1.15,true);
-lowCover(-39,0,4.2,1.2,1.05,mats.sandbag);
-lowCover(39,0,4.2,1.2,1.05,mats.sandbag);
-
-// Two diagonal raised positions, upper-right and lower-left, as in the sketch.
-raisedPlatform(35,-29,10,9,1.25);
-raisedPlatform(-35,29,10,9,1.25);
-wall(35,-34,10,2.6,.7,false,mats.concrete);
-wall(-35,34,10,2.6,.7,false,mats.concrete);
-
-// Scattered diamond-shaped concrete obstacles and lower-lane barricades.
-diamondCover(-22,-18,2.4);
-diamondCover(22,-18,2.4);
-diamondCover(-22,18,2.4);
-diamondCover(22,18,2.4);
-lowCover(-8,25,7,1.25,1.05);
-lowCover(8,25,7,1.25,1.05);
-lowCover(0,31,5.5,1.2,.95,mats.sandbag);
-lowCover(-27,-29,5,1.25,1.0);
-lowCover(27,29,5,1.25,1.0);
-
-// Small industrial details around the perimeter without cluttering the combat lanes.
-for(const x of [-47,47])for(const z of [-34,34]){
- box(x,2.1,z,2.4,4.2,2.4,mats.darkConcrete);
- box(x,4.28,z,2.8,.18,2.8,mats.metal,false);
-}
-const lineMat=new THREE.MeshBasicMaterial({color:0xc4a66e,transparent:true,opacity:.28});
-for(const x of [-46,-18,18,46]){
- const line=new THREE.Mesh(new THREE.BoxGeometry(.035,.006,38),lineMat);
- line.position.set(x*.38,.006,0);scene.add(line);
-}
-
-// Tall brick and damaged-plaster barriers: 2.6–3.4m high, with broken gaps between them.
-wall(-22,-5,10,6.2,1.1,true,mats.darkConcrete);
-wall(-22,7,7,6.6,1.1,true,mats.darkConcrete);
-wall(22,-7,8,6.4,1.1,true,mats.darkConcrete);
-wall(22,5,10,6.2,1.1,true,mats.darkConcrete);
-wall(-10,-24,11,6.5,1.1,true,mats.darkConcrete);
-wall(10,24,11,6.5,1.1,true,mats.darkConcrete);
-wall(-3,-17,7,5.8,1.0,false,mats.concrete);
-wall(3,17,7,5.8,1.0,false,mats.concrete);
-wall(-30,0,8,6.4,1.2,true,mats.darkConcrete);
-wall(30,0,8,6.4,1.2,true,mats.darkConcrete);
-
-// Wrecked civilian cars with crushed bodywork, missing panels, glass and exposed wheels.
-const rustMat=new THREE.MeshStandardMaterial({color:0x58473b,metalness:.55,roughness:.9});
-const fadedBlue=new THREE.MeshStandardMaterial({color:0x596a6b,metalness:.42,roughness:.72});
-const rubberMat=new THREE.MeshStandardMaterial({color:0x171a1b,roughness:1});
-const glassBroken=new THREE.MeshStandardMaterial({color:0x34464a,metalness:.5,roughness:.28,transparent:true,opacity:.72});
-function wreckCar(x,z,rotation=0,paint=fadedBlue){
- const parts=[];
- const add=(px,py,pz,sx,sy,sz,mat)=>{const m=box(px,py,pz,sx,sy,sz,mat);m.rotation.y=rotation;parts.push(m);return m;};
- add(x,.72,z,7.2,1.15,3.05,paint);
- add(x-.2,1.55,z,3.55,1.35,2.75,paint);
- add(x+2.45,1.02,z,2.1,.62,3.12,rustMat);
- add(x-2.5,1.03,z,1.7,.58,3.12,rustMat);
- const windshield=add(x-.25,1.63,z-1.22,1.75,.82,.08,glassBroken);windshield.rotation.z=-.18;
- add(x-.25,1.63,z+1.22,1.75,.82,.08,glassBroken);
- for(const side of [-1,1])for(const axle of [-2.35,2.25]){
-  const wheel=cylinder(x+axle,.47,z+side*1.52,.56,.56,.32,rubberMat,14);wheel.rotation.z=Math.PI/2;wheel.rotation.y=rotation;
-  const hub=cylinder(x+axle,.47,z+side*1.70,.23,.23,.04,mats.metal,12);hub.rotation.z=Math.PI/2;hub.rotation.y=rotation;
- }
- // Bent open door and scattered detached panel.
- const door=add(x+1.1,1.08,z+2.0,1.7,.14,1.0,rustMat);door.rotation.y=rotation+.55;door.rotation.z=-.12;
- add(x-3.5,.34,z+2.3,1.9,.22,.7,rustMat).rotation.y=rotation-.3;
-}
-wreckCar(-31,-16,.18,rustMat);
-wreckCar(31,15,-.28,fadedBlue);
-wreckCar(-12,34,.12,rustMat);
-wreckCar(13,-34,-.16,fadedBlue);
-
-// Rusted oil drums with rolled rims, dents and dark tops; solid cores block movement.
-function oilDrum(x,z,rot=0){
- const core=box(x,.92,z,.82,1.85,.82,rustMat);core.rotation.y=rot;
- const drum=cylinder(x,.92,z,.43,.43,1.82,rustMat,16);
- for(const y of [.28,1.5]){const rim=cylinder(x,y,z,.45,.45,.10,mats.metal,16);}
- cylinder(x,1.88,z,.39,.39,.06,mats.darkConcrete,16);
-}
-[[-16,-31],[-18,-29],[18,31],[16,29],[-33,8],[33,-8],[0,20],[0,-20]].forEach((p,i)=>oilDrum(p[0],p[1],i*.2));
+const grid=new THREE.GridHelper(54,54,0x818b86,0x818b86);grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.075;scene.add(grid);
+const brickFinish=new THREE.MeshStandardMaterial({color:0xb0a18a,map:makeBrickTexture(),roughness:.98}),plasterFinish=new THREE.MeshStandardMaterial({color:0xaaa99c,map:makePlasterTexture(),roughness:.98}),oliveFinish=new THREE.MeshStandardMaterial({color:0x687364,roughness:.96}),rustFinish=new THREE.MeshStandardMaterial({color:0x78675a,roughness:.96}),blueGreyFinish=new THREE.MeshStandardMaterial({color:0x52636a,roughness:.9});
+const wallFinishes=[brickFinish,plasterFinish,oliveFinish,rustFinish,blueGreyFinish],wallCaps=[mats.metal,mats.yellow,oliveFinish];let wallIndex=0;
+function wall(x,z,length,height=8,thickness=1.5,alongX=true,rotation=0){const finish=wallFinishes[wallIndex++%wallFinishes.length],m=box(x,height/2,z,alongX?length:thickness,height,alongX?thickness:length,finish);m.rotation.y=rotation;const cap=box(x,height+.12,z,alongX?length+.22:thickness+.22,.24,alongX?thickness+.22:length+.22,wallCaps[wallIndex%wallCaps.length],false);cap.rotation.y=rotation;return m;}
+function diagonalWall(x,z,length,height=8,thickness=1.5,angle=Math.PI/4){return wall(x,z,length,height,thickness,true,angle);}
+function addRamp(x,z,width,length,height,rotation=0){const m=visualBox(x,height/2,z,width,.18,length,mats.concrete);m.rotation.set(Math.atan2(height,length),rotation,0);walkableRamps.push({x:x*.5,z:z*.5,width:width*.5,length:length*.5,height:height*.5,rotation});return m;}
+function groundHeightAt(x,z){let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;}
+// Map footprint is exactly half the original full-size layout.
+wall(-53,0,124,9,2,false);wall(53,0,124,9,2,false);wall(0,-61,108,9,2,true);wall(0,61,108,9,2,true);
+// Four mirrored diagonal lanes; all primary walls exceed standing player height.
+for(const sx of [-1,1])for(const sz of [-1,1]){const angle=sx===sz?Math.PI/4:-Math.PI/4;diagonalWall(sx*35,sz*29,22,8.5,2,angle);diagonalWall(sx*27,sz*15,15,8,1.8,-angle);diagonalWall(sx*43,sz*3,17,8.5,2,angle);}
+// Central warehouse shell with large open loading entrances.
+wall(-18,0,28,10,1.8,false);wall(18,0,28,10,1.8,false);wall(-9,-27,18,10,1.8,true);wall(9,-27,18,10,1.8,true);wall(-9,27,18,10,1.8,true);wall(9,27,18,10,1.8,true);
+for(const z of [-22,0,22]){visualBox(0,10.4,z,37,.8,1.4,mats.metal);for(const x of [-17,17])visualBox(x,9.5,z,1.1,2,1.1,mats.metal);}
+for(const x of [-17,17])for(const z of [-23,23])visualBox(x,10.8,z,2.2,.45,2.2,blueGreyFinish);
+// Heavy machinery and tanks inside the warehouse.
+const machineMat=new THREE.MeshStandardMaterial({color:0x465258,metalness:.62,roughness:.58}),machineAccent=new THREE.MeshStandardMaterial({color:0xb47b37,metalness:.48,roughness:.55});
+function industrialMachine(x,z,rotation=0){const g=new THREE.Group();g.position.set(x*.5,0,z*.5);g.rotation.y=rotation;scene.add(g);const add=(px,py,pz,sx,sy,sz,mat)=>{const m=new THREE.Mesh(boxGeo,mat);m.position.set(px*.5,py*.5,pz*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=true;m.receiveShadow=true;g.add(m);worldSolids.push(m);};add(0,1.8,0,10,3.6,5,machineMat);add(0,3.75,0,10.4,.3,5.4,machineAccent);for(const px of [-3.6,-1.2,1.2,3.6]){add(px,4.55,0,.5,1.35,.6,mats.metal);add(px,5.28,0,.8,.16,.9,machineAccent);}add(0,2.4,-2.65,7,.55,.3,blueGreyFinish);}
+industrialMachine(-10,-7,.08);industrialMachine(10,7,-.08);
+function storageTank(x,z,radius=2.2,height=7){cylinder(x,height/2,z,radius,radius,height,machineMat,20);cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);}
+storageTank(-12,12,2.2,7);storageTank(12,-12,2.2,7);storageTank(12,12,1.8,6);storageTank(-12,-12,1.8,6);
+// Four large cargo trucks, arranged as diagonal mirror pairs.
+const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
+function cargoTruck(x,z,rotation=0,paint=truckPaint){const add=(px,py,pz,sx,sy,sz,mat)=>{const m=visualBox(x+px,py,z+pz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const w=cylinder(x+axle,.65,z+side*3.45,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(x+axle,.65,z+side*3.82,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
+cargoTruck(-34,-17,.16,truckPaint);cargoTruck(34,17,-.16,truckCab);cargoTruck(-34,17,-.16,truckCab);cargoTruck(34,-17,.16,truckPaint);
+// Oversized metal drums in balanced pairs.
+const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
+function bigBarrel(x,z,rotation=0){const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);core.rotation.y=rotation;cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);}
+for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*23,sz*23);bigBarrel(sx*25,sz*20,.2);}
+// Walk-up ramps lead onto truck beds and warehouse service platforms.
+addRamp(-8,0,5,16,2.4,0);addRamp(8,0,5,16,2.4,Math.PI);
+for(const x of [-8,8]){box(x,2.55,0,4.8,.5,12,mats.metal);for(const z of [-5,5])box(x,2.95,z,4.8,.18,.3,machineAccent);}
+for(const x of [-17,17])for(const z of [-25,25])visualBox(x,5,z,1.5,10,1.5,brickFinish);
 
 // Weapon view model — compact, detailed rifle silhouette
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.43,-.20,-.50);weapon.rotation.set(-.025,-.035,0);
@@ -418,7 +268,7 @@ function createTarget(x,z,index){
  targets.push(target);
  return target;
 }
-[[-8.4,18.2],[0,18.2],[8.4,18.2],[-9.9,-18.6],[-3.4,-18.6],[3.4,-18.6],[9.9,-18.6]].forEach((p,i)=>createTarget(p[0],p[1],i));
+[[-4.2,23],[0,23],[4.2,23],[-5,-23],[-1.7,-23],[1.7,-23],[5,-23]].forEach((p,i)=>createTarget(p[0],p[1],i));
 // Fast startup: load the smaller blue character set first so the player can deploy
 // without waiting for the larger red GLB. Red characters finish loading in the background.
 characterLoadPromise=loadTeamCharacter('blue').then(async blueReady=>{
@@ -705,7 +555,7 @@ function botCanOccupy(x,z){
   if(maxY<.15||minY>1.85)continue;
   if(Math.abs(x-solid.position.x)<solid.scale.x/2+radius&&Math.abs(z-solid.position.z)<solid.scale.z/2+radius)return false;
  }
- return x>-30&&x<30&&z>-30&&z<30;
+ return x>-26&&x<26&&z>-30&&z<30;
 }
 function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
@@ -754,13 +604,13 @@ function update(dt){
    }
    return true;
   };
-  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-19.5,19.5);
-  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-21.5,21.5);
+  const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-25.5,25.5);
+  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-29.5,29.5);
   if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
   if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   if(keys.Space&&playerGrounded){playerVerticalVelocity=7.2;playerGrounded=false;setTimeout(()=>{keys.Space=false},80)}
   playerVerticalVelocity-=19*dt;camera.position.y+=playerVerticalVelocity*dt;
-  const eyeHeight=isSliding ? 0.78 : (isCrouching ? 1.08 : 1.72);
+  const eyeHeight=groundHeightAt(camera.position.x,camera.position.z)+(isSliding ? 0.78 : (isCrouching ? 1.08 : 1.72));
   if(camera.position.y<=eyeHeight){camera.position.y=eyeHeight;playerVerticalVelocity=0;playerGrounded=true}
   if(!playerGrounded)camera.position.y=Math.max(.72,camera.position.y);
   
