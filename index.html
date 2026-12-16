@@ -51,6 +51,36 @@
   <div id="pause" class="overlay hidden">
     <div class="pause-card"><p class="eyebrow">COMBAT SESSION</p><h2>MISSION<br><em>PAUSED.</em></h2><button id="resume" class="deploy-button"><span>RESUME COMBAT</span><b>↗</b></button><button id="exit" class="text-button">RETURN TO MAIN MENU</button></div>
   </div>
-  <script type="module" src="./src/game.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    function showBootError(message) {
+      const loader = document.getElementById('loading');
+      if (!loader) return;
+      loader.style.opacity = '1';
+      loader.innerHTML = '<div class="loader-mark">A4</div><p style="max-width:320px;text-align:center;line-height:1.8;color:#e7b86b">' + message + '</p><button onclick="location.reload()" style="padding:12px 22px;background:#d9a84f;border:0;font-weight:700;cursor:pointer">RETRY</button>';
+    }
+    window.addEventListener('error', event => {
+      if (event.target && event.target.tagName === 'SCRIPT') showBootError('A game module could not be downloaded. Check your connection and retry.');
+      else if (event.message) showBootError('Game startup error: ' + event.message);
+    }, true);
+    window.addEventListener('unhandledrejection', event => {
+      showBootError('Game startup failed: ' + String(event.reason?.message || event.reason || 'unknown error'));
+    });
+    setTimeout(() => {
+      const loader = document.getElementById('loading');
+      if (loader && !loader.dataset.ready) {
+        const p = loader.querySelector('p');
+        if (p) p.textContent = 'LOADING IS TAKING LONGER THAN EXPECTED — CHECKING GAME MODULES';
+      }
+    }, 12000);
+  </script>
+  <script type="module" src="./src/game.js" onload="document.getElementById('loading')?.setAttribute('data-ready','1')"></script>
 </body>
 </html>
