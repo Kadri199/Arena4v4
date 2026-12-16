@@ -248,10 +248,6 @@ function sound(type){
   osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration);
  }catch(e){}
 }
-function voiceCallout(message){
- if(!('speechSynthesis'in window))return;
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='en-US';u.rate=1.08;u.pitch=.88;u.volume=.65;speechSynthesis.speak(u)}catch(e){}
-}
 function updateGrenadeTrajectory(){
  if(!grenadeHeld)return;
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
@@ -331,14 +327,14 @@ function shoot(){
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){voiceCallout('Target down');knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
+  if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
 function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
 let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 function startGame(){
- sound('respawn');voiceCallout('Move out. Stay alert.');
+ sound('respawn');
  score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
@@ -543,7 +539,7 @@ function update(dt){
      t.fireAt=performance.now()+300+Math.random()*180;sound('botShot');t.ammo=Math.max(0,(t.ammo||30)-1);if(t.ammo===0){t.ammo=30;t.reserve=Math.max(0,(t.reserve||60)-30);}
      if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=3.8;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},105)}
      const shotPoint=isPlayer?new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.25,victim.group.position.z):null;if(shotPoint)spawnBotTracer(t,shotPoint);
-     if(Math.random()<.12&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t.team==='blue'?'Contact! Engaging!':'Enemy spotted! Fire!');u.lang='en-US';u.rate=1.12;u.pitch=t.team==='blue'?.92:0.78;u.volume=.7;speechSynthesis.speak(u)}
+     
      const accuracy=THREE.MathUtils.clamp(.91-victimDistance*.006,.58,.88);
      if(Math.random()<accuracy){
       if(isPlayer){
@@ -552,7 +548,7 @@ function update(dt){
        if(health<=0&&!playerRespawning){
         playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
         if(redScore>=30)endMatch();
-        camera.position.set(0,1.72,50);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');voiceCallout('Back in the fight.');
+        camera.position.set(0,1.72,50);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');
        }
       }else{
        victim.health-=28;victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
