@@ -148,9 +148,9 @@ async function loadTeamCharacter(team){
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
    const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.78,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-   bodyHit.position.set(0,.98,0);bodyHit.userData.target=t.group;bodyHit.userData.isHead=false;t.group.add(bodyHit);
+   bodyHit.position.set(0,.98,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-   headHit.position.set(0,1.73,0);headHit.userData.target=t.group;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
+   headHit.position.set(0,1.73,0);headHit.userData.target=t;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
    t.model=model;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
@@ -196,6 +196,7 @@ function createTarget(x,z,index){
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
  const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null};
+ hitMeshes.forEach(m=>{m.userData.target=target});
  targets.push(target);
  return target;
 }
