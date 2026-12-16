@@ -349,12 +349,34 @@ function sound(type){
   }
   audioContext??=new (window.AudioContext||window.webkitAudioContext)();
   if(audioContext.state==='suspended')audioContext.resume();
-  const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
-  const settings={hit:[420,.08,'triangle'],death:[95,.22,'sine'],respawn:[660,.12,'sine'],step:[72,.035,'triangle']};
-  const [freq,duration,wave]=settings[type]||settings.hit;osc.type=wave;osc.frequency.setValueAtTime(freq,now);
-  if(type==='death')osc.frequency.exponentialRampToValueAtTime(38,now+duration);
-  gain.gain.setValueAtTime(.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration);
+  const now=audioContext.currentTime;
+  const tone=(freq,endFreq,duration,wave,volume,delay=0)=>{
+   const o=audioContext.createOscillator(),g=audioContext.createGain();
+   o.type=wave;o.frequency.setValueAtTime(freq,now+delay);
+   if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+delay+duration);
+   g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(volume,now+delay+.012);g.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+   o.connect(g);g.connect(audioContext.destination);o.start(now+delay);o.stop(now+delay+duration+.02);
+  };
+  const noise=(duration,volume,filterType,frequency,delay=0)=>{
+   const length=Math.ceil(audioContext.sampleRate*duration),buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length*.55);
+   const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),g=audioContext.createGain();
+   src.buffer=buffer;filter.type=filterType;filter.frequency.value=frequency;
+   g.gain.setValueAtTime(.0001,now+delay);g.gain.linearRampToValueAtTime(volume,now+delay+.018);g.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+   src.connect(filter);filter.connect(g);g.connect(audioContext.destination);src.start(now+delay);
+  };
+  if(type==='hit'){
+   // Short body-impact thud with a sharp cloth/armor crack.
+   tone(105,48,.16,'sine',.22);noise(.105,.13,'lowpass',520,.005);tone(780,210,.055,'triangle',.055,.008);
+  }else if(type==='death'){
+   // Heavy low hit followed by a descending, breath-like falloff.
+   tone(88,28,.72,'sine',.25);noise(.42,.10,'lowpass',340,.04);tone(190,48,.5,'triangle',.07,.12);
+  }else if(type==='respawn'){
+   // Two soft inhale/exhale breaths as the player regains consciousness.
+   noise(.48,.075,'bandpass',680,.05);tone(145,205,.42,'sine',.045,.05);
+   noise(.62,.065,'bandpass',430,.62);tone(175,125,.55,'sine',.04,.62);
+  }else if(type==='step'){tone(72,42,.035,'triangle',.035);}
+  else{tone(420,280,.08,'triangle',.05);}
  }catch(e){}
 }
 function updateGrenadeTrajectory(){
@@ -368,7 +390,7 @@ function updateGrenadeTrajectory(){
  if(points.length>1){const curve=new THREE.CatmullRomCurve3(points);trajectoryLine=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*3),.075,7,false),trajectoryMaterial);scene.add(trajectoryLine);}
 }
 function releaseGrenade(){
- if(!grenadeHeld)return;const fuseAge=grenadeHoldTime;grenadeHoldTime=0;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=selectedWeapon==='rifle';sniperWeapon.visible=selectedWeapon==='sniper';
+ if(!grenadeHeld)return;const fuseAge=grenadeHoldTime;grenadeHoldTime=0;grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();
  if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}
  if(grenadeCount<=0){showToast('NO GRENADES LEFT');return;}
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
@@ -384,7 +406,7 @@ function detonateGrenade(g){
  const blast=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:0xff9a45,transparent:true,opacity:.72,depthWrite:false}));blast.position.copy(pos);blast.scale.setScalar(.25);scene.add(blast);
  const light=new THREE.PointLight(0xff6b2e,5,15);light.position.copy(pos);scene.add(light);explosions.push({mesh:blast,light,age:0});
  for(const t of targets){if(!t.alive||t.team===g.team)continue;const d=t.group.position.distanceTo(pos);if(d>7)continue;t.health-=Math.round(165*(1-d/7));t.coverUntil=performance.now()+1000;t.coverPoint=null;t.coverThreat=pos.clone();if(t.health<=0)knockDownBot(t,performance.now());}
- if(g.team==='red'&&pos.distanceTo(camera.position)<7){health=Math.max(0,health-Math.round(110*(1-pos.distanceTo(camera.position)/7)));$('health').textContent=health;$('health-fill').style.width=health+'%';if(health<=0&&!playerRespawning){playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';redScore++;document.querySelector('.red-score').textContent=redScore;camera.position.set(0,1.72,50);playerVerticalVelocity=0;health=100;$('health').textContent='100';$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');}}
+ if(g.team==='red'&&pos.distanceTo(camera.position)<7){const blastDamage=Math.round(110*(1-pos.distanceTo(camera.position)/7));health=Math.max(0,health-blastDamage);if(blastDamage>0)sound('hit');$('health').textContent=health;$('health-fill').style.width=health+'%';if(health<=0&&!playerRespawning){playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;camera.position.set(0,1.72,50);playerVerticalVelocity=0;health=100;$('health').textContent='100';$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');}}
  sound('explosion');showToast('GRENADE DETONATED');
 }
 function updateGrenades(dt){
@@ -451,7 +473,7 @@ function shoot(){
   if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(worldSolids,false);
-  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),140);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
+  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
   $('ammo').textContent=sniperAmmo;$('reserve').textContent=sniperReserve;return;
  }
  if(now-lastShot<105||reloading||ammo<=0)return;
@@ -465,7 +487,7 @@ function shoot(){
  const hits=raycaster.intersectObjects(meshes,false);
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;const baseDamage=hit.userData.isHead?100:38;target.health-=distanceDamage(baseDamage,hits[0].distance,55,.72);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
-  $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
+  $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);
   if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
@@ -489,23 +511,23 @@ for(const el of scopeOverlay.querySelectorAll('.scope-v,.scope-h'))el.style.cssT
 scopeOverlay.querySelector('.scope-v').style.width='1px';scopeOverlay.querySelector('.scope-v').style.height='min(76vw,76vh)';
 scopeOverlay.querySelector('.scope-h').style.height='1px';scopeOverlay.querySelector('.scope-h').style.width='min(76vw,76vh)';
 scopeOverlay.querySelector('.scope-center').style.cssText='position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #171b1b;border-radius:50%;transform:translate(-50%,-50%)';document.body.appendChild(scopeOverlay);
-function selectWeapon(type){selectedWeapon=type;weapon.visible=type==='rifle'&&!grenadeHeld;sniperWeapon.visible=type==='sniper'&&!grenadeHeld;camera.fov=isAiming&&type==='sniper'?25:defaultFov;camera.updateProjectionMatrix();scopeOverlay.style.display=isAiming&&type==='sniper'?'block':'none';const label=$('weapon-label');if(label)label.textContent=type==='sniper'?'SNIPER RIFLE':'ASSAULT RIFLE';$('ammo').textContent=type==='sniper'?sniperAmmo:ammo;$('reserve').textContent=type==='sniper'?sniperReserve:reserve;}
+function syncWeaponVisibility(){weapon.visible=selectedWeapon==='rifle'&&!grenadeHeld;sniperWeapon.visible=selectedWeapon==='sniper'&&!grenadeHeld;heldGrenade.visible=grenadeHeld;}\nfunction selectWeapon(type){selectedWeapon=type;syncWeaponVisibility();camera.fov=isAiming&&type==='sniper'?25:defaultFov;camera.updateProjectionMatrix();scopeOverlay.style.display=isAiming&&type==='sniper'?'block':'none';const label=$('weapon-label');if(label)label.textContent=type==='sniper'?'SNIPER RIFLE':'ASSAULT RIFLE';$('ammo').textContent=type==='sniper'?sniperAmmo:ammo;$('reserve').textContent=type==='sniper'?sniperReserve:reserve;}
 function setAim(value){isAiming=!!value;selectWeapon(selectedWeapon);}
 function beginSlide(){const now=performance.now();if(isSliding||now<slideCooldown||!playerGrounded||direction.lengthSq()<.1)return false;isSliding=true;slideUntil=now+430;slideCooldown=now+1250;slideDirection.copy(move.lengthSq()>.01?move:direction).normalize();isCrouching=true;return true;}
 function startGame(){
  if(!charactersReady){showToast('CHARACTERS ARE STILL LOADING');return;}
  sound('respawn');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;sniperWeapon.visible=selectedWeapon==='sniper';sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();sniperWeapon.visible=selectedWeapon==='sniper';sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
-function pauseGame(){if(!running)return;if(grenadeHeld){grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}}paused=true;$('pause').classList.remove('hidden');document.exitPointerLock?.()}
+function pauseGame(){if(!running)return;if(grenadeHeld){grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}}paused=true;$('pause').classList.remove('hidden');document.exitPointerLock?.()}
 function resumeGame(){paused=false;$('pause').classList.add('hidden');if(!isTouch)renderer.domElement.requestPointerLock?.()}
 $('deploy').addEventListener('click',startGame);$('resume').addEventListener('click',resumeGame);
 $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 $('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
-function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;weapon.visible=false;sniperWeapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
+function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;syncWeaponVisibility();updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('sniper');if(e.code==='KeyC'){if((keys.ShiftLeft||keys.ShiftRight)&&beginSlide()){}else isCrouching=true;}if(e.code==='Escape'&&running&&!paused)pauseGame()});
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC'&&!isSliding)isCrouching=false});
 
