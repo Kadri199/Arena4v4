@@ -24,6 +24,28 @@
       <button id="deploy" class="deploy-button"><span>DEPLOY TO TRAINING</span><b>↗</b></button>
       <div class="menu-meta"><span>MODE <b>COMBAT TRAINING</b></span><span>MAP <b>IRON DISTRICT</b></span><span>BUILD <b>0.1.0</b></span></div>
     </main>
+    <button id="open-map-maker" class="map-maker-launch"><span class="map-maker-icon">▦</span><span><b>2D MAP MAKER</b><small>BUILD · MOVE · SAVE YOUR ARENA</small></span><strong>↗</strong></button>
+    <section id="map-maker" class="map-maker hidden" aria-label="2D map maker">
+      <header class="map-maker-head"><div><p class="eyebrow">ARENA EDITOR / TOP-DOWN VIEW</p><h2>BUILD YOUR <em>MAP.</em></h2></div><button id="close-map-maker" class="map-close">✕ BACK</button></header>
+      <div class="map-maker-layout">
+        <aside class="map-palette">
+          <p class="palette-title">DRAG OBJECTS TO THE MAP</p>
+          <button class="map-tool" draggable="true" data-kind="wall"><span class="tool-symbol wall-symbol"></span><span><b>WALL</b><small>Barrier / cover</small></span></button>
+          <button class="map-tool" draggable="true" data-kind="truck"><span class="tool-symbol truck-symbol">▰</span><span><b>TRUCK</b><small>Large cargo truck</small></span></button>
+          <button class="map-tool" draggable="true" data-kind="barrel"><span class="tool-symbol barrel-symbol">▥</span><span><b>BARREL</b><small>Large oil drum</small></span></button>
+          <button class="map-tool" draggable="true" data-kind="platform"><span class="tool-symbol platform-symbol">▤</span><span><b>CLIMB PLATFORM</b><small>Jump onto the top</small></span></button>
+          <button class="map-tool" draggable="true" data-kind="ramp"><span class="tool-symbol ramp-symbol">◢</span><span><b>RAMP</b><small>Walk up / climb</small></span></button>
+          <button class="map-tool" draggable="true" data-kind="tank"><span class="tool-symbol tank-symbol">◉</span><span><b>STORAGE TANK</b><small>Industrial obstacle</small></span></button>
+          <div class="map-tool-help">Drag a symbol onto the map. Drag placed objects to move them. Select one to rotate or delete it.</div>
+        </aside>
+        <div class="map-workspace">
+          <div class="map-toolbar"><span><i></i> IRON DISTRICT <small>54 × 62 m</small></span><div><button id="map-rotate">↻ ROTATE</button><button id="map-delete">⌫ DELETE</button><button id="map-clear">CLEAR ALL</button></div></div>
+          <div class="map-canvas-wrap"><canvas id="map-canvas" width="1080" height="1240"></canvas></div>
+          <div class="map-footer"><span id="map-object-count">0 OBJECTS PLACED</span><span>DRAG TO MOVE · R ROTATE · DEL DELETE</span></div>
+        </div>
+      </div>
+      <div class="map-maker-actions"><p id="map-save-status">Your custom objects are saved in this browser.</p><button id="map-save" class="deploy-button"><span>SAVE MAP & APPLY</span><b>↗</b></button></div>
+    </section>
     <div class="menu-right"><span>01</span><div></div><span>04</span></div>
     <footer>ARENA4V4 <span>·</span> COMPETITIVE FPS PLATFORM</footer>
   </div>
@@ -82,6 +104,7 @@
       }
     }, 12000);
   </script>
+  <script src="./src/map-maker.js"></script>
   <script type="module" src="./src/game.js" onload="document.getElementById('loading')?.setAttribute('data-ready','1')"></script>
 </body>
 </html>
