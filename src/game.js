@@ -127,6 +127,8 @@ const trajectoryMaterial=new THREE.MeshBasicMaterial({color:0xff3434,transparent
 
 // Target figures: grounded tactical silhouettes, neutral armor materials
 const targets=[];
+let charactersReady=false;
+let characterLoadPromise=null;
 const tracers=[];let redScore=0,playerRespawning=false;
 const characterLoader=new GLTFLoader();
 const characterTemplates={blue:null,red:null};
@@ -176,7 +178,8 @@ async function loadTeamCharacter(team){
    t.model=model;t.modelRootX=model.position.x;t.modelRootZ=model.position.z;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
- }catch(error){console.error('Could not load '+team+' GLB character; retaining fallback mesh.',error)}
+  return true;
+ }catch(error){console.error('Could not load '+team+' GLB character.',error);return false}
 }
 
 const armorBlue=new THREE.MeshStandardMaterial({color:0x326b8c,roughness:.78});
@@ -225,7 +228,9 @@ function createTarget(x,z,index){
  return target;
 }
 [[-20,48],[0,48],[20,48],[-24,-49],[-8,-49],[8,-49],[24,-49]].forEach((p,i)=>createTarget(p[0],p[1],i));
-loadTeamCharacter('blue');loadTeamCharacter('red');
+characterLoadPromise=Promise.all([loadTeamCharacter('blue'),loadTeamCharacter('red')]);
+$('deploy').disabled=true;
+const loadingText=$('loading')?.querySelector('p');if(loadingText)loadingText.textContent='LOADING PLAYER CHARACTERS · PLEASE WAIT';
 const raycaster=new THREE.Raycaster();raycaster.far=100;
 const sightRaycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
@@ -390,6 +395,7 @@ function selectWeapon(type){selectedWeapon=type;weapon.visible=type==='rifle'&&!
 function setAim(value){isAiming=!!value;selectWeapon(selectedWeapon);}
 function beginSlide(){const now=performance.now();if(isSliding||now<slideCooldown||!playerGrounded||direction.lengthSq()<.1)return false;isSliding=true;slideUntil=now+430;slideCooldown=now+1250;slideDirection.copy(move.lengthSq()>.01?move:direction).normalize();isCrouching=true;return true;}
 function startGame(){
+ if(!charactersReady){showToast('CHARACTERS ARE STILL LOADING');return;}
  sound('respawn');
  score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;sniperWeapon.visible=selectedWeapon==='sniper';sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
@@ -640,5 +646,13 @@ function update(dt){
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight)});
-$('loading').style.opacity='0';setTimeout(()=>$('loading').remove(),550);
+characterLoadPromise.then(results=>{
+ if(results.every(Boolean)){
+  charactersReady=true;$('deploy').disabled=false;
+  const loading=$('loading');if(loading){loading.style.opacity='0';setTimeout(()=>loading.remove(),550);}
+ }else{
+  const p=$('loading')?.querySelector('p');if(p)p.textContent='CHARACTER DOWNLOAD FAILED · CHECK CONNECTION AND RELOAD';
+  const retry=document.createElement('button');retry.textContent='RETRY';retry.onclick=()=>location.reload();Object.assign(retry.style,{padding:'12px 22px',background:'#d9a84f',border:0,fontWeight:700,cursor:'pointer'});$('loading')?.appendChild(retry);
+ }
+});
 if(isTouch)$('controls-hint').textContent='LEFT STICK MOVE  ·  DRAG RIGHT SIDE TO AIM  ·  FIRE';
