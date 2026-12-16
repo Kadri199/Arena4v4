@@ -65,7 +65,8 @@ const boxGeo = new THREE.BoxGeometry(1,1,1);
 const worldSolids=[];
 const ARENA_SCALE=.5;
 const worldSolids=[],walkableRamps=[];
-function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
+function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
+function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);worldSolids.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
 function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
 box(0,-.3,0,108,.6,124,mats.ground);
@@ -86,13 +87,18 @@ for(const z of [-22,0,22]){visualBox(0,10.4,z,37,.8,1.4,mats.metal);for(const x 
 for(const x of [-17,17])for(const z of [-23,23])visualBox(x,10.8,z,2.2,.45,2.2,blueGreyFinish);
 // Heavy machinery and tanks inside the warehouse.
 const machineMat=new THREE.MeshStandardMaterial({color:0x465258,metalness:.62,roughness:.58}),machineAccent=new THREE.MeshStandardMaterial({color:0xb47b37,metalness:.48,roughness:.55});
-function industrialMachine(x,z,rotation=0){const g=new THREE.Group();g.position.set(x*.5,0,z*.5);g.rotation.y=rotation;scene.add(g);const add=(px,py,pz,sx,sy,sz,mat)=>{const m=new THREE.Mesh(boxGeo,mat);m.position.set(px*.5,py*.5,pz*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=true;m.receiveShadow=true;g.add(m);worldSolids.push(m);};add(0,1.8,0,10,3.6,5,machineMat);add(0,3.75,0,10.4,.3,5.4,machineAccent);for(const px of [-3.6,-1.2,1.2,3.6]){add(px,4.55,0,.5,1.35,.6,mats.metal);add(px,5.28,0,.8,.16,.9,machineAccent);}add(0,2.4,-2.65,7,.55,.3,blueGreyFinish);}
+function industrialMachine(x,z,rotation=0){
+ const base=box(x,1.8,z,10,3.6,5,machineMat);base.rotation.y=rotation;
+ const top=box(x,3.75,z,10.4,.3,5.4,machineAccent);top.rotation.y=rotation;
+ for(const px of [-3.6,-1.2,1.2,3.6]){const pipe=box(x+px,4.55,z,.5,1.35,.6,mats.metal);pipe.rotation.y=rotation;const cap=box(x+px,5.28,z,.8,.16,.9,machineAccent);cap.rotation.y=rotation;}
+ const panel=box(x,2.4,z-2.65,7,.55,.3,blueGreyFinish);panel.rotation.y=rotation;
+}
 industrialMachine(-10,-7,.08);industrialMachine(10,7,-.08);
-function storageTank(x,z,radius=2.2,height=7){cylinder(x,height/2,z,radius,radius,height,machineMat,20);cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);}
+function storageTank(x,z,radius=2.2,height=7){colliderBox(x,height/2,z,radius*2,height,radius*2);cylinder(x,height/2,z,radius,radius,height,machineMat,20);cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);}
 storageTank(-12,12,2.2,7);storageTank(12,-12,2.2,7);storageTank(12,12,1.8,6);storageTank(-12,-12,1.8,6);
 // Four large cargo trucks, arranged as diagonal mirror pairs.
 const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
-function cargoTruck(x,z,rotation=0,paint=truckPaint){const add=(px,py,pz,sx,sy,sz,mat)=>{const m=visualBox(x+px,py,z+pz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const w=cylinder(x+axle,.65,z+side*3.45,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(x+axle,.65,z+side*3.82,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
+function cargoTruck(x,z,rotation=0,paint=truckPaint){colliderBox(x,.72,z,18,1.44,6.8);const add=(px,py,pz,sx,sy,sz,mat)=>{const m=visualBox(x+px,py,z+pz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const w=cylinder(x+axle,.65,z+side*3.45,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(x+axle,.65,z+side*3.82,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
 cargoTruck(-34,-17,.16,truckPaint);cargoTruck(34,17,-.16,truckCab);cargoTruck(-34,17,-.16,truckCab);cargoTruck(34,-17,.16,truckPaint);
 // Oversized metal drums in balanced pairs.
 const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
@@ -304,43 +310,23 @@ function unlockGameAudio(){
   audioUnlocked=true;
  }catch(e){}
 }
-function playSynthSound(type){
- if(!audioContext||audioContext.state!=='running')return;
- const now=audioContext.currentTime;
- const tone=(freq,endFreq,duration,wave,volume,delay=0)=>{
-  const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=wave;o.frequency.setValueAtTime(freq,now+delay);
-  if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+delay+duration);
-  g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(volume,now+delay+.012);g.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
-  o.connect(g);g.connect(audioContext.destination);o.start(now+delay);o.stop(now+delay+duration+.025);
- };
- const vocal=(startHz,endHz,duration,volume,formant,delay=0)=>{
-  const osc=audioContext.createOscillator(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
-  osc.type='sawtooth';osc.frequency.setValueAtTime(startHz,now+delay);osc.frequency.exponentialRampToValueAtTime(Math.max(35,endHz),now+delay+duration);
-  filter.type='bandpass';filter.frequency.setValueAtTime(formant,now+delay);filter.Q.value=3.2;
-  gain.gain.setValueAtTime(.0001,now+delay);gain.gain.linearRampToValueAtTime(volume,now+delay+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
-  osc.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);osc.start(now+delay);osc.stop(now+delay+duration+.03);
- };
- const noise=(duration,volume,filterType,frequency,delay=0)=>{
-  const length=Math.ceil(audioContext.sampleRate*duration),buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length*.55);
-  const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),g=audioContext.createGain();src.buffer=buffer;filter.type=filterType;filter.frequency.value=frequency;
-  g.gain.setValueAtTime(.0001,now+delay);g.gain.linearRampToValueAtTime(volume,now+delay+.018);g.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
-  src.connect(filter);filter.connect(g);g.connect(audioContext.destination);src.start(now+delay);
- };
- if(type==='hit'){vocal(155,78,.24,.095,620);tone(105,48,.16,'sine',.32);noise(.12,.2,'lowpass',520,.005);tone(780,210,.06,'triangle',.085,.008);}
- else if(type==='death'){vocal(125,48,.72,.16,430);tone(92,25,.9,'sine',.34);noise(.58,.17,'lowpass',300,.035);tone(190,42,.7,'triangle',.11,.12);}
- else if(type==='respawn'){vocal(82,165,.34,.075,760,.08);noise(.48,.11,'bandpass',680,.05);tone(145,205,.42,'sine',.07,.05);noise(.62,.10,'bandpass',430,.62);tone(175,125,.55,'sine',.065,.62);}
- else if(type==='step')tone(72,42,.035,'triangle',.035);
- else tone(420,280,.08,'triangle',.05);
+// Human-recorded male pain/death takes from HaelDB, OpenGameArt "Male Grunt/Yelling Sounds" (CC0 1.0).
+const voiceUrls={
+ hit:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-1.wav','https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
+ death:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-death.wav'],
+ respawn:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
+ botHit:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-1.wav','https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
+ botDeath:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-death.wav']
+};
+function playVoice(type){
+ const choices=voiceUrls[type];if(!choices?.length)return;
+ const url=choices[Math.floor(Math.random()*choices.length)];
+ const clip=new Audio(url);clip.preload='auto';clip.volume=type==='death'?.78:type==='botDeath'?.30:type==='botHit'?.18:type==='respawn'?.22:.48;clip.playbackRate=.96+Math.random()*.08;clip.play().catch(()=>{});
 }
 function sound(type){
  try{
-  if(realSoundFiles[type]){
-   const clip=new Audio(realSoundFiles[type]);clip.volume=type==='explosion'?.82:type==='shot'?.55:.34;clip.playbackRate=.96+Math.random()*.08;clip.preload='auto';clip.play().catch(()=>{});return;
-  }
-  audioContext??=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioContext.state==='suspended'){audioContext.resume().then(()=>playSynthSound(type)).catch(()=>{});return;}
-  playSynthSound(type);
+  if(realSoundFiles[type]){const clip=new Audio(realSoundFiles[type]);clip.volume=type==='explosion'?.82:type==='shot'?.55:.34;clip.playbackRate=.96+Math.random()*.08;clip.preload='auto';clip.play().catch(()=>{});return;}
+  if(voiceUrls[type]){playVoice(type);return;}
  }catch(e){}
 }
 window.addEventListener('pointerdown',unlockGameAudio,{once:true});
@@ -372,7 +358,7 @@ function detonateGrenade(g){
  const blast=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:0xff9a45,transparent:true,opacity:.72,depthWrite:false}));blast.position.copy(pos);blast.scale.setScalar(.25);scene.add(blast);
  const light=new THREE.PointLight(0xff6b2e,5,15);light.position.copy(pos);scene.add(light);explosions.push({mesh:blast,light,age:0});
  for(const t of targets){if(!t.alive||t.team===g.team)continue;const d=t.group.position.distanceTo(pos);if(d>7)continue;t.health-=Math.round(165*(1-d/7));t.coverUntil=performance.now()+1000;t.coverPoint=null;t.coverThreat=pos.clone();if(t.health<=0)knockDownBot(t,performance.now());}
- if(g.team==='red'&&pos.distanceTo(camera.position)<7){const blastDamage=Math.round(110*(1-pos.distanceTo(camera.position)/7));health=Math.max(0,health-blastDamage);if(blastDamage>0)sound('hit');$('health').textContent=health;$('health-fill').style.width=health+'%';if(health<=0&&!playerRespawning){playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72,19);health=100;$('health').textContent='100';$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);}}
+ if(g.team==='red'&&pos.distanceTo(camera.position)<7){const blastDamage=Math.round(110*(1-pos.distanceTo(camera.position)/7));health=Math.max(0,health-blastDamage);if(blastDamage>0)sound('hit');$('health').textContent=health;$('health-fill').style.width=health+'%';if(health<=0&&!playerRespawning){playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72+groundHeightAt(0,23),23);health=100;$('health').textContent='100';$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);}}
  sound('explosion');showToast('GRENADE DETONATED');
 }
 function updateGrenades(dt){
@@ -421,7 +407,7 @@ function launchBotGrenade(t,target){
 function knockDownBot(t,now){
  if(!t.alive||t.knockedDown)return;t.alive=false;t.knockedDown=true;t.group.visible=true;t.fallAge=0;t.fallStartY=t.group.position.y;t.respawn=now+1550;t.isMoving=false;
  createDeathLoot(t.group.position.x,t.group.position.z,Math.max(6,Math.floor((t.ammo||24)*.45)),Math.max(10,Math.floor((t.reserve||40)*.4)),t.botGrenadeCount||0);
- sound('death');if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
+ sound('botDeath');if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
 }
 function spawnBotTracer(bot,targetPoint){
  const muzzle=new THREE.Vector3(0,.02,-.64);if(bot.botRifle&&bot.botRifle.parent)bot.botRifle.localToWorld(muzzle);else muzzle.set(bot.group.position.x,1.3,bot.group.position.z);
@@ -485,7 +471,7 @@ function beginSlide(){const now=performance.now();if(isSliding||now<slideCooldow
 function startGame(){
  if(!charactersReady){showToast('CHARACTERS ARE STILL LOADING');return;}
  sound('respawn');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,19);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72+groundHeightAt(0,23),23);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -710,7 +696,7 @@ function update(dt){
         playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72,19);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);
        }
       }else{
-       victim.health-=distanceDamage(28,victimDistance,26,.72);victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
+       victim.health-=distanceDamage(28,victimDistance,26,.72);sound('botHit');victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
        if(victim.health<=0)knockDownBot(victim,performance.now());
       }
      }
