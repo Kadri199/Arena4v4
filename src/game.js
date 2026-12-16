@@ -354,14 +354,12 @@ function update(dt){
     t.nextSense=performance.now()+180;
     t.sightTarget=null;t.sightPlayer=false;
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
-    const facing=new THREE.Vector3(Math.sin(t.group.rotation.y),0,-Math.cos(t.group.rotation.y));
     let nearest=Infinity;
     const canSee=(point,distance)=>{
      if(distance>42)return false;
      const toward=point.clone().sub(eye);toward.y=0;
      if(toward.lengthSq()<.001)return true;
      toward.normalize();
-     if(facing.dot(toward)<-.98)return false;
      const rayDir=point.clone().sub(eye).normalize();
      sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
      return sightRaycaster.intersectObjects(worldSolids,false).length===0;
@@ -408,7 +406,7 @@ function update(dt){
      else t.evadeSide*=-1;
      setBotAnimation(t,dodging?'run':approach>.4?'run':approach<0?'crouch':'fire');
     }
-    t.group.rotation.y=Math.atan2(-vx,-vz);
+    t.group.rotation.y=Math.atan2(vx,-vz);
     if(victimDistance<34&&performance.now()>t.fireAt){
      t.fireAt=performance.now()+1250+Math.random()*950;
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
