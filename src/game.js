@@ -80,7 +80,7 @@ const truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roug
 const truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28});
 const rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
 const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
-const walkableRamps=[],jumpSurfaces=[];
+// walkableRamps and jumpSurfaces are declared with arenaCollisionObjects above.
 function wall(x,z,rotation=0){
  const body=box(x,4,z,14,8,2.4,wallFinish);body.rotation.y=rotation;
  const cap=box(x,8.12,z,14.3,.24,2.7,wallCap);cap.rotation.y=rotation;return body;
