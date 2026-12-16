@@ -82,19 +82,19 @@ wall(53,0,120,7,1.6,false);
 wall(0,-59,70,5.2,1.6,true);
 wall(-35,-50,18,5.2,1.6,false);
 wall(35,-50,18,5.2,1.6,false);
-wall(-28,-41.5,14,4.8,1.3,true);
-wall(-9,-41.5,10,4.8,1.3,true);
-wall(9,-41.5,10,4.8,1.3,true);
-wall(28,-41.5,14,4.8,1.3,true);
+wall(-35,-41.5,10,4.8,1.3,true);
+wall(-10,-41.5,10,4.8,1.3,true);
+wall(10,-41.5,10,4.8,1.3,true);
+wall(35,-41.5,10,4.8,1.3,true);
 
 // BLUE spawn compound — south/bottom, mirrored.
 wall(0,59,70,5.2,1.6,true);
 wall(-35,50,18,5.2,1.6,false);
 wall(35,50,18,5.2,1.6,false);
-wall(-28,41.5,14,4.8,1.3,true);
-wall(-9,41.5,10,4.8,1.3,true);
-wall(9,41.5,10,4.8,1.3,true);
-wall(28,41.5,14,4.8,1.3,true);
+wall(-35,41.5,10,4.8,1.3,true);
+wall(-10,41.5,10,4.8,1.3,true);
+wall(10,41.5,10,4.8,1.3,true);
+wall(35,41.5,10,4.8,1.3,true);
 
 // Central warehouse footprint: deliberately broken walls leave several entries.
 wall(-14,0,22,4.3,1.2,false);
