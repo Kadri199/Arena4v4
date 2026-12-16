@@ -273,7 +273,7 @@ function createTarget(x,z,index){
  targets.push(target);
  return target;
 }
-[[-4.2,23],[0,23],[4.2,23],[-5,-23],[-1.7,-23],[1.7,-23],[5,-23]].forEach((p,i)=>createTarget(p[0],p[1],i));
+[[-4.2,20],[0,20],[4.2,20],[-5,-23],[-1.7,-23],[1.7,-23],[5,-23]].forEach((p,i)=>createTarget(p[0],p[1],i));
 // Fast startup: load the smaller blue character set first so the player can deploy
 // without waiting for the larger red GLB. Red characters finish loading in the background.
 characterLoadPromise=loadTeamCharacter('blue').then(async blueReady=>{
