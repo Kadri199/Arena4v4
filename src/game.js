@@ -78,6 +78,7 @@ function addRamp(x,z,width,length,height,rotation=0){const m=visualBox(x,height/
 function groundHeightAt(x,z){let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;}
 function addJumpPlatform(x,z,width,depth,sourceHeight,mat=machineMat){
  const h=sourceHeight*.5,m=visualBox(x,sourceHeight/2,z,width,sourceHeight,depth,mat);
+ arenaCollisionObjects.push(m);
  jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});
  return m;
 }
@@ -104,7 +105,7 @@ function landingSurfaceAt(x,z,fromFeet,toFeet){
  // Central warehouse: only two long side walls and corner posts.
  // Both ends stay completely open for wide entry/exit routes.
  wall(-15,0,20,9,1.8,false);wall(15,0,20,9,1.8,false);
- for(const x of [-15,15])for(const z of [-10,10])visualBox(x,4.6,z,2.2,9.2,2.2,blueGreyFinish);
+ for(const x of [-15,15])for(const z of [-10,10])box(x,4.6,z,2.2,9.2,2.2,blueGreyFinish);
  // Roof structure is overhead and does not obstruct movement through the building.
  for(const z of [-9,0,9])visualBox(0,10.2,z,31,.65,1.2,mats.metal);
  // Industrial machinery is set against the outer sides, leaving a 5m central aisle.
