@@ -118,7 +118,8 @@ const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshB
 // Target figures: grounded tactical silhouettes, neutral armor materials
 const targets=[];
 const tracers=[];let redScore=0,playerRespawning=false;
-const armorBlue=new THREE.MeshStandardMaterial({color:0x3b5158,roughness:.78});
+const armorBlue=new THREE.MeshStandardMaterial({color:0x326b8c,roughness:.78});
+const armorRed=new THREE.MeshStandardMaterial({color:0x8c3934,roughness:.78});
 const armorDark=new THREE.MeshStandardMaterial({color:0x252e32,roughness:.72});
 const helmetMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.68});
 const jointMat=new THREE.MeshStandardMaterial({color:0x171e21,roughness:.9});
@@ -127,8 +128,9 @@ function capsule(parent,material,radius,length,x,y,z){
  const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,4,8),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
 }
 function createTarget(x,z,index){
+ const team=index<3?'blue':'red';const teamMat=team==='blue'?armorBlue:armorRed;
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const torso=capsule(g,index%2?armorBlue:armorDark,.31,.55,0,1.22,0);torso.scale.set(1,1.1,.68);
+ const torso=capsule(g,teamMat,.31,.55,0,1.22,0);torso.scale.set(1,1.1,.68);
  const plate=new THREE.Mesh(new THREE.BoxGeometry(.48,.35,.12),armorDark);plate.position.set(0,1.35,-.19);g.add(plate);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),helmetMat);head.position.set(0,1.82,0);head.scale.set(1,.95,.95);head.castShadow=true;g.add(head);
  const visor=new THREE.Mesh(new THREE.BoxGeometry(.25,.07,.035),gunMat);visor.position.set(0,1.84,-.17);g.add(visor);
@@ -138,11 +140,11 @@ function createTarget(x,z,index){
   const leg=capsule(g,jointMat,.13,.48,side*.16,.48,0);leg.rotation.z=side*.035;limbs.push(leg);
   const boot=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.34),gunMat);boot.position.set(side*.16,.12,-.07);g.add(boot);
  }
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.39,.48,.2),armorBlue);pack.position.set(0,1.31,.2);g.add(pack);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.39,.48,.2),teamMat);pack.position.set(0,1.31,.2);g.add(pack);
  // Field equipment: segmented shoulder protection, belt pouches, knee guards and sling-mounted rifle.
  for(const side of [-1,1]){
-  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.145,10,8),armorBlue);shoulder.position.set(side*.39,1.48,0);shoulder.scale.set(1,.72,1);g.add(shoulder);
-  const knee=new THREE.Mesh(new THREE.BoxGeometry(.23,.2,.16),armorBlue);knee.position.set(side*.16,.43,-.105);g.add(knee);
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.145,10,8),teamMat);shoulder.position.set(side*.39,1.48,0);shoulder.scale.set(1,.72,1);g.add(shoulder);
+  const knee=new THREE.Mesh(new THREE.BoxGeometry(.23,.2,.16),teamMat);knee.position.set(side*.16,.43,-.105);g.add(knee);
   const pouch=new THREE.Mesh(new THREE.BoxGeometry(.13,.17,.12),polymer);pouch.position.set(side*.2,1.02,-.2);g.add(pouch);
   const bootToe=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.24),jointMat);bootToe.position.set(side*.16,.12,-.18);g.add(bootToe);
  }
@@ -154,11 +156,11 @@ function createTarget(x,z,index){
  const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random()};
+ const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+900+Math.random()*1800,walk:Math.random()};
  targets.push(target);
  return target;
 }
-[[-19,-16],[-7,-29],[9,-18],[23,-31],[-26,15],[-8,30],[13,18],[29,8]].forEach((p,i)=>createTarget(p[0],p[1],i));
+[[-26,15],[-8,30],[13,18],[-19,-16],[-7,-29],[9,-18],[23,-31]].forEach((p,i)=>createTarget(p[0],p[1],i));
 const raycaster=new THREE.Raycaster();raycaster.far=100;
 const clock=new THREE.Clock();
 const keys={};let yaw=0,pitch=0,ammo=30,reserve=120,health=100,kills=0,score=0,timeLeft=240;
@@ -173,17 +175,18 @@ function shoot(){
  lastShot=now;ammo--;updateAmmo();recoil=Math.min(recoil+.12,.25);muzzleFlash.intensity=2.8;flashMesh.visible=true;
  setTimeout(()=>{muzzleFlash.intensity=0;flashMesh.visible=false},48);
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- const meshes=targets.filter(t=>t.alive).flatMap(t=>t.hitMeshes);
+ const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes);
  const hits=raycaster.intersectObjects(meshes,false);
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'TARGET ELIMINATED');if(score>=30)endMatch()}
+  if(target.health<=0){target.alive=false;target.group.visible=false;target.respawn=performance.now()+2600;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED');if(score>=30)endMatch()}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
 function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
 function startGame(){
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,17);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.respawn=0;bot.fireAt=performance.now()+1000+Math.random()*1200}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -238,33 +241,53 @@ function update(dt){
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   if(fireHeld)shoot();
   for(const t of targets){
-   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,t.group.position.y,t.baseZ);t.fireAt=performance.now()+1200}
+   if(!t.alive&&performance.now()>t.respawn){t.alive=true;t.health=100;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.fireAt=performance.now()+900+Math.random()*700}
    if(!t.alive)continue;
-   const dx=camera.position.x-t.group.position.x,dz=camera.position.z-t.group.position.z;
-   const distance=Math.hypot(dx,dz);
-   // Combatants patrol, acquire the player, then reposition while maintaining a fighting distance.
-   if(distance<34&&distance>8){
-    const approach=distance>19?1:distance<13?-.45:0;
-    const strafe=Math.sin(clock.elapsedTime*1.15+t.phase)*.32;
-    const inv=1/Math.max(distance,.001);
-    t.group.position.x+=((dx*inv)*approach+(-dz*inv)*strafe)*dt*1.35;
-    t.group.position.z+=((dz*inv)*approach+(dx*inv)*strafe)*dt*1.35;
-   }else{
-    t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.5;
-    t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
+   const opponents=targets.filter(other=>other.alive&&other.team!==t.team);
+   let victim=null,victimDistance=Infinity,isPlayer=false;
+   if(t.team==='red'&&!playerRespawning){
+    const pd=Math.hypot(camera.position.x-t.group.position.x,camera.position.z-t.group.position.z);
+    victimDistance=pd;isPlayer=true;
    }
-   t.group.rotation.y=Math.atan2(-dx,-dz);
-   if(distance<37&&performance.now()>t.fireAt&&!playerRespawning){
-    t.fireAt=performance.now()+1450+Math.random()*950;
-    const accuracy=THREE.MathUtils.clamp(.78-distance*.014,.25,.68);
-    if(Math.random()<accuracy){
-     health=Math.max(0,health-8);$('health').textContent=health;$('health-fill').style.width=health+'%';
-     $('damage-overlay').classList.add('active');setTimeout(()=>$('damage-overlay').classList.remove('active'),180);
-     if(health<=0&&!playerRespawning){
-      playerRespawning=true;showToast('YOU ARE DOWN — RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch();
-      setTimeout(()=>{camera.position.set(0,1.72,17);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false},1900);
+   for(const other of opponents){
+    const d=Math.hypot(other.group.position.x-t.group.position.x,other.group.position.z-t.group.position.z);
+    if(d<victimDistance){victim=other;victimDistance=d;isPlayer=false}
+   }
+   if(victim||isPlayer){
+    const vx=(isPlayer?camera.position.x:victim.group.position.x)-t.group.position.x;
+    const vz=(isPlayer?camera.position.z:victim.group.position.z)-t.group.position.z;
+    const inv=1/Math.max(victimDistance,.001),approach=victimDistance>17?1:victimDistance<10?-.35:0;
+    const strafe=Math.sin(clock.elapsedTime*1.25+t.phase)*.28;
+    if(victimDistance<42){
+     t.group.position.x+=((vx*inv)*approach+(-vz*inv)*strafe)*dt*1.15;
+     t.group.position.z+=((vz*inv)*approach+(vx*inv)*strafe)*dt*1.15;
+    }
+    t.group.rotation.y=Math.atan2(-vx,-vz);
+    if(victimDistance<34&&performance.now()>t.fireAt){
+     t.fireAt=performance.now()+1250+Math.random()*950;
+     const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
+     if(Math.random()<accuracy){
+      if(isPlayer){
+       health=Math.max(0,health-7);$('health').textContent=health;$('health-fill').style.width=health+'%';
+       $('damage-overlay').classList.add('active');setTimeout(()=>$('damage-overlay').classList.remove('active'),160);
+       if(health<=0&&!playerRespawning){
+        playerRespawning=true;showToast('YOU ARE DOWN — RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
+        if(redScore>=30)endMatch();
+        setTimeout(()=>{camera.position.set(0,1.72,17);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false},1900);
+       }
+      }else{
+       victim.health-=18;
+       if(victim.health<=0){
+        victim.alive=false;victim.group.visible=false;victim.respawn=performance.now()+2600;
+        if(t.team==='blue'){score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
+        else{redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}
+       }
+      }
      }
     }
+   }else{
+    t.group.position.x=t.baseX+Math.sin(clock.elapsedTime*.32+t.phase)*1.4;
+    t.group.position.z=t.baseZ+Math.cos(clock.elapsedTime*.28+t.phase)*1.1;
    }
   }
   timeLeft=Math.max(0,timeLeft-dt);if(timeLeft===0)endMatch();
