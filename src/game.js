@@ -516,7 +516,7 @@ function update(dt){
   if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   if(keys.Space&&playerGrounded){playerVerticalVelocity=7.2;playerGrounded=false;setTimeout(()=>{keys.Space=false},80)}
   playerVerticalVelocity-=19*dt;camera.position.y+=playerVerticalVelocity*dt;
-  const eyeHeight=isSliding?.78:isCrouching?1.08:1.72;
+  const eyeHeight=isSliding ? 0.78 : (isCrouching ? 1.08 : 1.72);
   if(camera.position.y<=eyeHeight){camera.position.y=eyeHeight;playerVerticalVelocity=0;playerGrounded=true}
   if(!playerGrounded)camera.position.y=Math.max(.72,camera.position.y);
   
