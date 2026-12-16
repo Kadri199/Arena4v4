@@ -146,7 +146,12 @@ async function loadTeamCharacter(team){
    const b=new THREE.Box3().setFromObject(model);model.position.y-=b.min.y;
    model.traverse(o=>{if(o.isMesh){o.castShadow=!isTouch;o.receiveShadow=true}});
    while(t.group.children.length)t.group.remove(t.group.children[0]);
-   t.group.add(model);t.model=model;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
+   t.group.add(model);
+   const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.78,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+   bodyHit.position.set(0,.98,0);bodyHit.userData.target=t.group;bodyHit.userData.isHead=false;t.group.add(bodyHit);
+   const headHit=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+   headHit.position.set(0,1.73,0);headHit.userData.target=t.group;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
+   t.model=model;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
  }catch(error){console.error('Could not load '+team+' GLB character; retaining fallback mesh.',error)}
@@ -237,7 +242,7 @@ function shoot(){
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){sound('death');target.health=100;target.alive=true;target.group.visible=true;target.group.position.set(target.baseX,0,target.baseZ);target.group.rotation.y=0;target.sightTarget=null;target.sightPlayer=false;target.evadeUntil=0;target.fireAt=now+500;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED');if(score>=30)endMatch()}
+  if(target.health<=0){sound('death');voiceCallout('Target down');target.health=100;target.alive=true;target.group.visible=true;target.group.position.set(target.baseX,0,target.baseZ);target.group.rotation.y=0;target.sightTarget=null;target.sightPlayer=false;target.evadeUntil=0;target.fireAt=now+500;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED');if(score>=30)endMatch()}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
@@ -376,7 +381,7 @@ function update(dt){
       }else{
        victim.health-=18;
        if(victim.health<=0){
-        victim.alive=true;victim.health=100;victim.group.visible=true;victim.group.position.set(victim.baseX,0,victim.baseZ);victim.sightTarget=null;victim.sightPlayer=false;victim.fireAt=performance.now()+500;sound('death');
+        victim.evadeUntil=performance.now()+650;victim.alive=true;victim.health=100;victim.group.visible=true;victim.group.position.set(victim.baseX,0,victim.baseZ);victim.sightTarget=null;victim.sightPlayer=false;victim.fireAt=performance.now()+500;sound('death');
         if(t.team==='blue'){score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
         else{redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}
        }
