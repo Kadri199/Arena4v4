@@ -527,11 +527,14 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!touchLook)return;for(co
 renderer.domElement.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===touchLook?.id)touchLook=null},{passive:true});
 // Mobile movement pad
 const joystick=$('joystick'),knob=joystick?.querySelector('.joy-knob');let joy={x:0,y:0},joyId=null,joySprint=false;
-joystick?.addEventListener('touchstart',e=>{const t=e.changedTouches[0];joyId=t.identifier;joyMove(t);e.preventDefault()},{passive:false});
-joystick?.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===joyId)joyMove(t);e.preventDefault()},{passive:false});
-function joyMove(t){const r=joystick.getBoundingClientRect(),dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),len=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/42;joy.y=Math.sin(a)*len/42;joySprint=joy.y<-.82&&Math.abs(joy.x)<.58;if(knob)knob.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
-function joyEnd(e){for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy={x:0,y:0};joySprint=false;if(knob)knob.style.transform='translate(0,0)'}}
-joystick?.addEventListener('touchend',joyEnd);joystick?.addEventListener('touchcancel',joyEnd);
+function joyMovePoint(clientX,clientY){if(!joystick)return;const r=joystick.getBoundingClientRect(),dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2),len=Math.min(r.width*.39,Math.hypot(dx,dy)),a=Math.atan2(dy,dx),range=Math.max(1,r.width*.39);joy.x=Math.cos(a)*len/range;joy.y=Math.sin(a)*len/range;joySprint=joy.y<-.82&&Math.abs(joy.x)<.58;if(knob)knob.style.transform=`translate(${joy.x*range*.8}px,${joy.y*range*.8}px)`}
+function resetJoystick(){joyId=null;joy={x:0,y:0};joySprint=false;if(knob)knob.style.transform='translate(0,0)'}
+joystick?.addEventListener('pointerdown',e=>{if(!running||paused)return;e.preventDefault();joyId=e.pointerId;joystick.setPointerCapture?.(e.pointerId);joyMovePoint(e.clientX,e.clientY)},{passive:false});
+joystick?.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;e.preventDefault();joyMovePoint(e.clientX,e.clientY)},{passive:false});
+joystick?.addEventListener('pointerup',e=>{if(e.pointerId===joyId)resetJoystick()});
+joystick?.addEventListener('pointercancel',resetJoystick);
+joystick?.addEventListener('lostpointercapture',resetJoystick);
+window.addEventListener('blur',resetJoystick);
 $('mobile-fire')?.addEventListener('touchstart',e=>{e.preventDefault();fireHeld=true;shoot()},{passive:false});$('mobile-fire')?.addEventListener('touchend',()=>fireHeld=false);
 $('mobile-aim')?.addEventListener('touchstart',e=>{e.preventDefault();setAim(true)},{passive:false});$('mobile-aim')?.addEventListener('touchend',()=>setAim(false));$('mobile-aim')?.addEventListener('touchcancel',()=>setAim(false));$('mobile-snipe')?.addEventListener('click',()=>selectWeapon(selectedWeapon==='sniper'?'rifle':'sniper'));
 $('mobile-grenade')?.addEventListener('touchstart',e=>{e.preventDefault();beginGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchend',e=>{e.preventDefault();releaseGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchcancel',()=>releaseGrenade());
