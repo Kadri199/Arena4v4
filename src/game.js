@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ba9ad);
 scene.fog = new THREE.FogExp2(0x9ba9ad, 0.0085);
 const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, 0.08, 260);
-camera.position.set(0,1.72,17);
+camera.position.set(0,1.72,50);
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({antialias:!isTouch, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.25:1.7));
@@ -256,7 +256,7 @@ function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false
 let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 function startGame(){
  sound('respawn');voiceCallout('Move out. Stay alert.');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,39);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.group.rotation.y=bot.team==='blue'?0:Math.PI;bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.coverUntil=0;bot.coverPoint=null;bot.coverThreat=null;bot.inCover=false;bot.fireAt=performance.now()+250+Math.random()*350}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;playerRespawning=false;camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.health=100;bot.alive=true;bot.group.visible=true;bot.group.position.set(bot.baseX,0,bot.baseZ);bot.group.rotation.y=bot.team==='blue'?0:Math.PI;bot.respawn=0;bot.sightTarget=null;bot.sightPlayer=false;bot.nextSense=0;bot.coverUntil=0;bot.coverPoint=null;bot.coverThreat=null;bot.inCover=false;bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -417,7 +417,7 @@ function update(dt){
        if(health<=0&&!playerRespawning){
         playerRespawning=true;sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
         if(redScore>=30)endMatch();
-        camera.position.set(0,1.72,17);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');voiceCallout('Back in the fight.');
+        camera.position.set(0,1.72,50);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');voiceCallout('Back in the fight.');
        }
       }else{
        victim.health-=18;victim.coverUntil=performance.now()+3000;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
