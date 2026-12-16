@@ -593,17 +593,42 @@ function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
  if(distance<.22){t.isMoving=false;return false;}
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
- for(let i=-16;i<=16;i++){
-  const angle=desired+i*(Math.PI/32),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
-  for(let probe=.2;probe<=3.6;probe+=.2)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
+ // Do not demand a long clear corridor: narrow doorways and cover gaps must remain traversable.
+ for(let i=-32;i<=32;i++){
+  const angle=desired+i*(Math.PI/48),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
+  for(let probe=.2;probe<=1.35;probe+=.15)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
   if(!clear)continue;
-  const travel=Math.min(speed*dt,distance),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
+  const travel=Math.min(speed*dt,distance,.72),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
-  const cost=remaining+Math.abs(i)*(speed*dt*.18)+turn*.10;
+  const cost=remaining+Math.abs(i)*(speed*dt*.10)+turn*.07;
   if(cost<bestCost){bestCost=cost;best={vx,vz,angle}}
  }
- if(!best){t.navBlockedSince=(t.navBlockedSince||0)+dt;t.navHeading=(t.navHeading??desired)+(Math.random()<.5?1:-1)*.32;return false}
- t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance);
+ if(!best){
+  t.navBlockedSince=(t.navBlockedSince||0)+dt;t.isMoving=false;
+  // Recover from corners: pick a nearby free waypoint that makes progress toward the goal.
+  if(t.navBlockedSince>.28){
+   let escape=null,escapeCost=Infinity;
+   for(let ring of [1.1,1.8,2.6,3.4]){
+    for(let j=0;j<48;j++){
+     const a=j*Math.PI/24,px=x+Math.sin(a)*ring,pz=z+Math.cos(a)*ring;
+     if(!botCanOccupy(px,pz))continue;
+     const remaining=Math.hypot(gx-px,gz-pz),turn=Math.abs(Math.atan2(Math.sin(a-desired),Math.cos(a-desired)));
+     const cost=remaining+turn*.9+ring*.08;
+     if(cost<escapeCost){escapeCost=cost;escape={x:px,z:pz,angle:a}}
+    }
+    if(escape)break;
+   }
+   if(escape){
+    const step=Math.min(speed*dt,.42,Math.hypot(escape.x-x,escape.z-z));
+    const ex=(escape.x-x),ez=(escape.z-z),len=Math.max(.001,Math.hypot(ex,ez));
+    t.group.position.x+=ex/len*step;t.group.position.z+=ez/len*step;
+    t.navHeading=escape.angle;t.group.rotation.y=Math.atan2(-ex,-ez);t.isMoving=step>.015;
+    return t.isMoving;
+   }
+  }
+  return false;
+ }
+ t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance,.72);
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
 function lateralXFallback(t,strafe,vx,vz){return -vz*strafe*.9;}
@@ -780,7 +805,7 @@ function update(dt){
       t.group.rotation.y=Math.atan2(-vx,-vz);
       
      }
-     if(t.isMoving){setBotAnimation(t,t.isSliding?'run':dodging?'run':'run');}
+     if(t.isMoving){setBotAnimation(t,'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);t.isCrouching=false;setBotAnimation(t,firingBurst?'fire':'idle');}
     }
     if(t.targetVisible&&victimDistance<25&&firingBurst&&performance.now()>t.fireAt&&t.ammo>0){
@@ -810,7 +835,7 @@ function update(dt){
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
     t.group.rotation.y=Math.atan2(-seekDX,-seekDZ);
-    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,6.5,dt);setBotAnimation(t,'run');}
+    if(seekDist>1.4){const moved=moveBotToward(t,seekX,seekZ,6.5,dt);setBotAnimation(t,moved?'run':'idle');}
     else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
    if(t.mixer){t.mixer.update(dt);if(t.model){t.model.position.x=t.modelRootX;t.model.position.z=t.modelRootZ;}}
