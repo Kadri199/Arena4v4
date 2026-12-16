@@ -7,12 +7,7 @@ function worldX(x){return x/W*bounds.x*2-bounds.x}function worldZ(y){return y/H*
 function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#34423d';ctx.fillRect(0,0,W,H);
  for(let x=0;x<=W;x+=45){ctx.strokeStyle='rgba(225,235,225,.07)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<=H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  ctx.strokeStyle='#9a9e8d';ctx.lineWidth=9;ctx.strokeRect(4,4,W-8,H-8);
- // existing warehouse footprint
- ctx.fillStyle='#46514b';ctx.fillRect(px(-15),pz(-10),px(15)-px(-15),pz(10)-pz(-10));ctx.strokeStyle='#b2a27f';ctx.lineWidth=5;ctx.strokeRect(px(-15),pz(-10),px(15)-px(-15),pz(10)-pz(-10));
- ctx.fillStyle='#c6b995';ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.fillText('CENTRAL WAREHOUSE',W/2,H/2-14);ctx.font='16px Arial';ctx.fillStyle='#a8b5ac';ctx.fillText('MAIN AISLE',W/2,H/2+18);
- // existing truck locations
- for(const [x,z] of [[-19.5,-18],[19.5,18],[-19.5,18],[19.5,-18]])drawShape({kind:'truck',x,z,rotation:0},false);
- objects.forEach((o,i)=>drawShape(o,i===selected));
+ // The editor starts empty: every obstacle must be placed by the user.\n objects.forEach((o,i)=>drawShape(o,i===selected));
  ctx.fillStyle='rgba(235,241,235,.7)';ctx.font='bold 16px Arial';ctx.textAlign='left';ctx.fillText('N',24,35);ctx.beginPath();ctx.moveTo(43,46);ctx.lineTo(35,63);ctx.lineTo(51,63);ctx.closePath();ctx.fillStyle='#d9a84f';ctx.fill();
  $('map-object-count').textContent=objects.length+' CUSTOM OBJECT'+(objects.length===1?'':'S')+' PLACED';
 }
