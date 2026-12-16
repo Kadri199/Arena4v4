@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ba9ad);
 scene.fog = new THREE.FogExp2(0x9ba9ad, 0.0085);
 const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, 0.08, 260);
-camera.position.set(0,1.72+groundHeightAt(0,23),23);
+camera.position.set(0,1.72,23);
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({antialias:!isTouch, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.25:1.7));
@@ -63,9 +63,9 @@ glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}
 };
 const boxGeo = new THREE.BoxGeometry(1,1,1);
 const ARENA_SCALE=.5;
-const worldSolids=[],walkableRamps=[];
-function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);worldSolids.push(m);return m;}
-function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);worldSolids.push(m);return m;}
+const arenaCollisionObjects=[],walkableRamps=[];
+function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);arenaCollisionObjects.push(m);return m;}
+function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);arenaCollisionObjects.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
 function cylinder(x,y,z,rt,rb,h,mat,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt*.5,rb*.5,h*.5,segments),mat);m.position.set(x*.5,y*.5,z*.5);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 box(0,-.3,0,108,.6,124,mats.ground);
@@ -108,6 +108,7 @@ addRamp(0,0,5,16,2.4,0);
 box(0,2.55,0,4.8,.5,12,mats.metal);for(const z of [-5,5])box(0,2.95,z,4.8,.18,.3,machineAccent);
 for(const x of [-17,17])for(const z of [-25,25])visualBox(x,5,z,1.5,10,1.5,brickFinish);
 
+camera.position.y=1.72+groundHeightAt(camera.position.x,camera.position.z);
 // Weapon view model — compact, detailed rifle silhouette
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.43,-.20,-.50);weapon.rotation.set(-.025,-.035,0);
 const gunMat=new THREE.MeshStandardMaterial({color:0x20282d,metalness:.82,roughness:.34});
@@ -417,7 +418,7 @@ function shoot(){
  if(selectedWeapon==='sniper'){
   if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;triggerMuzzle(sniperMuzzle);
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
-  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(worldSolids,false);
+  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(arenaCollisionObjects,false);
   if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
   $('ammo').textContent=sniperAmmo;$('reserve').textContent=sniperReserve;return;
  }
@@ -430,7 +431,7 @@ function shoot(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes);
  const hits=raycaster.intersectObjects(meshes,false);
- const blockers=raycaster.intersectObjects(worldSolids,false);
+ const blockers=raycaster.intersectObjects(arenaCollisionObjects,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;const baseDamage=hit.userData.isHead?100:38;target.health-=distanceDamage(baseDamage,hits[0].distance,55,.72);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);
   if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
@@ -503,7 +504,7 @@ $('mobile-crouch')?.addEventListener('touchend',()=>isCrouching=false);
 function findCoverPoint(bot,enemyPoint){
  const origin=new THREE.Vector3(bot.group.position.x,1.45,bot.group.position.z);
  let best=null,bestDistance=Infinity;
- for(const solid of worldSolids){
+ for(const solid of arenaCollisionObjects){
   const sx=solid.scale.x,sz=solid.scale.z,sy=solid.scale.y;
   if(sx>18||sz>18||sy<.55||sy>9)continue;
   const cx=solid.position.x,cz=solid.position.z;
@@ -515,10 +516,10 @@ function findCoverPoint(bot,enemyPoint){
    const end=new THREE.Vector3(x,1.35,z),rayOrigin=enemyPoint.clone();
    const delta=end.clone().sub(rayOrigin),distance=delta.length();
    sightRaycaster.set(rayOrigin,delta.normalize());sightRaycaster.far=Math.max(.1,distance-.35);
-   blocked=sightRaycaster.intersectObjects(worldSolids,false).length>0;
+   blocked=sightRaycaster.intersectObjects(arenaCollisionObjects,false).length>0;
    if(!blocked)continue;
    let occupied=false;
-   for(const wall of worldSolids){
+   for(const wall of arenaCollisionObjects){
     if(Math.abs(x-wall.position.x)<wall.scale.x/2+.48&&Math.abs(z-wall.position.z)<wall.scale.z/2+.48&&wall.position.y+wall.scale.y/2>.2&&wall.position.y-wall.scale.y/2<1.8){occupied=true;break}
    }
    if(!occupied){best=new THREE.Vector3(x,0,z);bestDistance=d}
@@ -529,7 +530,7 @@ function findCoverPoint(bot,enemyPoint){
 
 function botCanOccupy(x,z){
  const radius=.58;
- for(const solid of worldSolids){
+ for(const solid of arenaCollisionObjects){
   const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
   if(maxY<.15||minY>1.85)continue;
   if(Math.abs(x-solid.position.x)<solid.scale.x/2+radius&&Math.abs(z-solid.position.z)<solid.scale.z/2+radius)return false;
@@ -575,7 +576,7 @@ function update(dt){
   const step=(isSliding?slideDirection.clone():move.clone()).multiplyScalar(speed*dt);
   const radius=.43;
   const canOccupy=(x,z)=>{
-   for(const solid of worldSolids){
+   for(const solid of arenaCollisionObjects){
     const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
     if(maxY<.05||minY>1.85)continue;
     const halfX=solid.scale.x/2+radius,halfZ=solid.scale.z/2+radius;
@@ -613,7 +614,7 @@ function update(dt){
      toward.normalize();
      const rayDir=point.clone().sub(eye).normalize();
      sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
-     return sightRaycaster.intersectObjects(worldSolids,false).length===0;
+     return sightRaycaster.intersectObjects(arenaCollisionObjects,false).length===0;
     };
     if(t.team==='red'&&!playerRespawning){
      const playerPoint=new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z);
