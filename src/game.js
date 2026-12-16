@@ -235,7 +235,7 @@ const velocity=new THREE.Vector3(),direction=new THREE.Vector3(),move=new THREE.
 const toast=$('toast');
 function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1300)}
 function updateAmmo(){$('ammo').textContent=ammo;$('reserve').textContent=reserve}
-function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;showToast('RELOADING');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo()},1250)}
+function reload(){if(selectedWeapon==='sniper'){if(reloading||sniperAmmo===5||sniperReserve<=0)return;reloading=true;showToast('RELOADING SNIPER');setTimeout(()=>{const n=Math.min(5-sniperAmmo,sniperReserve);sniperAmmo+=n;sniperReserve-=n;reloading=false;selectWeapon('sniper')},1550);return;}if(reloading||ammo===30||reserve<=0)return;reloading=true;showToast('RELOADING');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo()},1250)}
 let audioContext=null;
 const realSoundFiles={shot:'https://sfxmint.com/dl/impact-gunshot-30.mp3',botShot:'https://sfxmint.com/dl/impact-gunshot-33.mp3',explosion:'https://sfxmint.com/dl/impact-explosion-43.mp3'};
 const realSoundTemplates={};
@@ -343,7 +343,15 @@ function updateTracers(dt){
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.age+=dt;t.line.material.opacity=Math.max(0,1-t.age/.12);if(t.age>=.12){scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();tracers.splice(i,1);}}
 }
 function shoot(){
- const now=performance.now();if(now-lastShot<105||reloading||ammo<=0)return;
+ const now=performance.now();
+ if(selectedWeapon==='sniper'){
+  if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;
+  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(worldSolids,false);
+  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;target.health-=hit.userData.isHead?200:100;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),140);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
+  $('ammo').textContent=sniperAmmo;$('reserve').textContent=sniperReserve;return;
+ }
+ if(now-lastShot<105||reloading||ammo<=0)return;
  sound('shot');
  for(const bot of targets){if(bot.alive&&bot.team==='red'){const dx=bot.group.position.x-camera.position.x,dz=bot.group.position.z-camera.position.z,dist=Math.hypot(dx,dz);const aimX=-Math.sin(yaw),aimZ=-Math.cos(yaw);if(dist<30&&(dx*aimX+dz*aimZ)/Math.max(dist,.01)>.55){bot.evadeUntil=now+700;bot.coverUntil=now+1700;bot.coverPoint=null;bot.evadeSide=Math.random()<.5?-1:1;}}}
 
@@ -361,9 +369,29 @@ function shoot(){
 }
 function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
 let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
+let isSliding=false,slideUntil=0,slideCooldown=0,slideDirection=new THREE.Vector3();
+let selectedWeapon='rifle',sniperAmmo=5,sniperReserve=25,isAiming=false;
+const defaultFov=camera.fov;
+const sniperWeapon=new THREE.Group();camera.add(sniperWeapon);sniperWeapon.position.set(.34,-.30,-.67);
+gunBox(sniperWeapon,0,0,0,.15,.16,.82,gunMat);gunBox(sniperWeapon,0,-.11,.16,.11,.19,.25,polymer);
+const sniperBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.72,12),gunMat);sniperBarrel.rotation.x=Math.PI/2;sniperBarrel.position.set(0,.015,-.55);sniperWeapon.add(sniperBarrel);
+const sniperScope=new THREE.Group();sniperScope.position.set(0,.17,-.13);sniperWeapon.add(sniperScope);
+const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,16),gunMat);scopeTube.rotation.x=Math.PI/2;sniperScope.add(scopeTube);
+for(const z of [-.19,0]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.078,.012,8,20),edgeMat);ring.position.z=z;sniperScope.add(ring);}
+gunBox(sniperWeapon,0,-.20,.08,.08,.18,.14,polymer);
+const scopeOverlay=document.createElement('div');scopeOverlay.id='sniper-scope-overlay';scopeOverlay.innerHTML='<div class="scope-ring"></div><i class="scope-v"></i><i class="scope-h"></i><b class="scope-center"></b>';
+Object.assign(scopeOverlay.style,{position:'fixed',inset:'0',zIndex:'30',display:'none',pointerEvents:'none',background:'radial-gradient(circle,transparent 0 34%,rgba(0,0,0,.88) 35% 100%)'});
+scopeOverlay.querySelector('.scope-ring').style.cssText='position:absolute;left:50%;top:50%;width:min(76vw,76vh);height:min(76vw,76vh);transform:translate(-50%,-50%);border:2px solid rgba(15,18,18,.9);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.86)';
+for(const el of scopeOverlay.querySelectorAll('.scope-v,.scope-h'))el.style.cssText='position:absolute;background:rgba(18,22,22,.9);left:50%;top:50%;transform:translate(-50%,-50%)';
+scopeOverlay.querySelector('.scope-v').style.width='1px';scopeOverlay.querySelector('.scope-v').style.height='min(76vw,76vh)';
+scopeOverlay.querySelector('.scope-h').style.height='1px';scopeOverlay.querySelector('.scope-h').style.width='min(76vw,76vh)';
+scopeOverlay.querySelector('.scope-center').style.cssText='position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #171b1b;border-radius:50%;transform:translate(-50%,-50%)';document.body.appendChild(scopeOverlay);
+function selectWeapon(type){selectedWeapon=type;weapon.visible=type==='rifle'&&!grenadeHeld;sniperWeapon.visible=type==='sniper'&&!grenadeHeld;camera.fov=isAiming&&type==='sniper'?25:defaultFov;camera.updateProjectionMatrix();scopeOverlay.style.display=isAiming&&type==='sniper'?'block':'none';const label=$('weapon-label');if(label)label.textContent=type==='sniper'?'SNIPER RIFLE':'ASSAULT RIFLE';$('ammo').textContent=type==='sniper'?sniperAmmo:ammo;$('reserve').textContent=type==='sniper'?sniperReserve:reserve;}
+function setAim(value){isAiming=!!value;selectWeapon(selectedWeapon);}
+function beginSlide(){const now=performance.now();if(isSliding||now<slideCooldown||!playerGrounded||direction.lengthSq()<.1)return false;isSliding=true;slideUntil=now+430;slideCooldown=now+1250;slideDirection.copy(move.lengthSq()>.01?move:direction).normalize();isCrouching=true;return true;}
 function startGame(){
  sound('respawn');
- score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
+ score=0;redScore=0;kills=0;timeLeft=240;health=100;ammo=30;reserve=120;updateAmmo();playerRespawning=false;grenadeCount=2;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;sniperWeapon.visible=selectedWeapon==='sniper';sniperAmmo=5;sniperReserve=25;selectWeapon(selectedWeapon);if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';camera.position.set(0,1.72,50);document.querySelector('.blue-score').textContent='0';document.querySelector('.red-score').textContent='0';$('health').textContent='100';$('health-fill').style.width='100%';for(const bot of targets){bot.respawn=0;respawnBot(bot,performance.now());bot.fireAt=performance.now()+250+Math.random()*350}
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('hud').classList.remove('hidden');running=true;paused=false;
  if(!isTouch)renderer.domElement.requestPointerLock?.();
 }
@@ -374,11 +402,11 @@ $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').cl
 $('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
 function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;weapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='KeyC')isCrouching=true;if(e.code==='Escape'&&running&&!paused)pauseGame()});
-document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC')isCrouching=false});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('sniper');if(e.code==='KeyC'){if((keys.ShiftLeft||keys.ShiftRight)&&beginSlide()){}else isCrouching=true;}if(e.code==='Escape'&&running&&!paused)pauseGame()});
+document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC'&&!isSliding)isCrouching=false});
 
-document.addEventListener('mousedown',e=>{if(running&&!paused&&e.button===0){if(!isTouch&&document.pointerLockElement!==renderer.domElement){renderer.domElement.requestPointerLock?.();return}fireHeld=true;shoot()}});
-document.addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false});
+document.addEventListener('mousedown',e=>{if(e.button===2&&running&&!paused){setAim(true);return}if(running&&!paused&&e.button===0){if(!isTouch&&document.pointerLockElement!==renderer.domElement){renderer.domElement.requestPointerLock?.();return}fireHeld=true;shoot()}});
+document.addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)setAim(false)});document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('mousemove',e=>{if(running&&!paused&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0021;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.25,1.25)}});
 let touchLook=null;
 renderer.domElement.addEventListener('touchstart',e=>{if(!running||paused)return;for(const t of e.changedTouches){if(t.clientX>innerWidth*.38)touchLook={id:t.identifier,x:t.clientX,y:t.clientY}}},{passive:true});
@@ -392,6 +420,7 @@ function joyMove(t){const r=joystick.getBoundingClientRect(),dx=t.clientX-(r.lef
 function joyEnd(e){for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}}
 joystick.addEventListener('touchend',joyEnd);joystick.addEventListener('touchcancel',joyEnd);
 $('mobile-fire').addEventListener('touchstart',e=>{e.preventDefault();fireHeld=true;shoot()},{passive:false});$('mobile-fire').addEventListener('touchend',()=>fireHeld=false);
+$('mobile-aim')?.addEventListener('touchstart',e=>{e.preventDefault();setAim(true)},{passive:false});$('mobile-aim')?.addEventListener('touchend',()=>setAim(false));$('mobile-aim')?.addEventListener('touchcancel',()=>setAim(false));$('mobile-snipe')?.addEventListener('click',()=>selectWeapon(selectedWeapon==='sniper'?'rifle':'sniper'));
 $('mobile-grenade')?.addEventListener('touchstart',e=>{e.preventDefault();beginGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchend',e=>{e.preventDefault();releaseGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchcancel',()=>releaseGrenade());
 $('mobile-reload').addEventListener('click',reload);$('mobile-sprint').addEventListener('touchstart',()=>keys.ShiftLeft=true);$('mobile-sprint').addEventListener('touchend',()=>keys.ShiftLeft=false);
 $('mobile-jump')?.addEventListener('touchstart',e=>{e.preventDefault();keys.Space=true},{passive:false});
@@ -468,9 +497,9 @@ function update(dt){
   direction.set(cleanSide,0,-cleanForward);
   if(direction.lengthSq()>1)direction.normalize();
   const sprint=(keys.ShiftLeft||keys.ShiftRight)&&!isCrouching;
-  const speed=sprint?10.5:(isCrouching?1.65:6.2);
+  if(isSliding&&performance.now()>=slideUntil){isSliding=false;isCrouching=false;}const speed=isSliding?13.5:sprint?10.5:(isCrouching?1.65:6.2);
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-  const step=move.clone().multiplyScalar(speed*dt);
+  const step=(isSliding?slideDirection.clone():move.clone()).multiplyScalar(speed*dt);
   const radius=.43;
   const canOccupy=(x,z)=>{
    for(const solid of worldSolids){
@@ -487,7 +516,7 @@ function update(dt){
   if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
   if(keys.Space&&playerGrounded){playerVerticalVelocity=7.2;playerGrounded=false;setTimeout(()=>{keys.Space=false},80)}
   playerVerticalVelocity-=19*dt;camera.position.y+=playerVerticalVelocity*dt;
-  const eyeHeight=isCrouching?1.08:1.72;
+  const eyeHeight=isSliding?.78:isCrouching?1.08:1.72;
   if(camera.position.y<=eyeHeight){camera.position.y=eyeHeight;playerVerticalVelocity=0;playerGrounded=true}
   if(!playerGrounded)camera.position.y=Math.max(.72,camera.position.y);
   
@@ -604,7 +633,7 @@ function update(dt){
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
  }
  recoil=THREE.MathUtils.lerp(recoil,0,Math.min(1,dt*11));
- weapon.position.y=-.31-recoil*.4;weapon.position.z=-.62+recoil;
+ weapon.position.y=-.31-recoil*.4;weapon.position.z=-.62+recoil;sniperWeapon.position.y=(isAiming?-.23:-.30)-recoil*.22;sniperWeapon.position.z=(isAiming?-.48:-.67)+recoil*.5;
  weapon.rotation.x=-.025+recoil*.8;
  if(grenadeHeld){heldGrenade.rotation.z=-.25+Math.sin(clock.elapsedTime*3)*.025;}
 }
