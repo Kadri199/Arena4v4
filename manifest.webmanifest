@@ -1,0 +1,18 @@
+{
+  "name": "Arena 4X4",
+  "short_name": "4X4",
+  "description": "Arena 4X4 combat training game",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "icons": [
+    {
+      "src": "./assets/arena4x4-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
