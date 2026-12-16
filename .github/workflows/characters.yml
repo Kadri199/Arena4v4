@@ -3,6 +3,8 @@ name: Build Arena4v4 character assets
 on:
   push:
     branches:
+      - main
+      - 'fix/**'
       - dev/glb-character-lab
     paths:
       - 'character-lab/*.json'
