@@ -156,7 +156,7 @@ async function loadTeamCharacter(team){
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    headHit.position.set(0,1.57,0);headHit.userData.target=t;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
-   t.model=model;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
+   t.model=model;t.modelRootX=model.position.x;t.modelRootZ=model.position.z;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
  }catch(error){console.error('Could not load '+team+' GLB character; retaining fallback mesh.',error)}
@@ -327,7 +327,7 @@ function botCanOccupy(x,z){
 }
 function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
- if(distance<.22)return false;
+ if(distance<.22){t.isMoving=false;return false;}
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
  for(let i=-8;i<=8;i++){
   const angle=desired+i*(Math.PI/16),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
@@ -339,11 +339,11 @@ function moveBotToward(t,gx,gz,speed,dt){
   if(cost<bestCost){bestCost=cost;best={vx,vz,angle}}
  }
  if(!best){t.navBlockedSince=(t.navBlockedSince||0)+dt;return false}
- t.navBlockedSince=0;t.navHeading=best.angle;const travel=Math.min(speed*dt,distance);
+ t.navBlockedSince=0;t.navHeading=best.angle;t.isMoving=true;const travel=Math.min(speed*dt,distance);
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
 function respawnBot(t,now){
- t.health=100;t.alive=true;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);
+ t.health=100;t.alive=true;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
  t.group.rotation.y=t.team==='blue'?0:Math.PI;t.sightTarget=null;t.sightPlayer=false;t.nextSense=0;
  t.coverUntil=0;t.coverPoint=null;t.coverThreat=null;t.inCover=false;t.evadeUntil=0;
  t.fireAt=now+350+Math.random()*350;t.navHeading=t.team==='blue'?0:Math.PI;t.navBlockedSince=0;
@@ -353,9 +353,13 @@ function update(dt){
  if(running&&!paused){
   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y;
   const side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
-  direction.set(side,0,-forward).normalize();
-  const sprint=keys.ShiftLeft||keys.ShiftRight;
-  const speed=sprint?9.2:(isCrouching?2.5:5.8);
+  const inputDeadzone=.16;
+  const cleanForward=Math.abs(forward)<inputDeadzone?0:forward;
+  const cleanSide=Math.abs(side)<inputDeadzone?0:side;
+  direction.set(cleanSide,0,-cleanForward);
+  if(direction.lengthSq()>1)direction.normalize();
+  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&!isCrouching;
+  const speed=sprint?8.0:(isCrouching?1.65:5.4);
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
   const step=move.clone().multiplyScalar(speed*dt);
   const radius=.43;
@@ -413,13 +417,14 @@ function update(dt){
    const victim=t.sightTarget;
    const isPlayer=t.sightPlayer;
    if(t.coverUntil>performance.now()){
+    t.isMoving=false;
     const enemyPoint=isPlayer?new THREE.Vector3(camera.position.x,1.45,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.45,victim.group.position.z):t.coverThreat;
     if(!t.coverPoint&&enemyPoint)t.coverPoint=findCoverPoint(t,enemyPoint);
     if(t.coverPoint){
      const dx=t.coverPoint.x-t.group.position.x,dz=t.coverPoint.z-t.group.position.z,d=Math.hypot(dx,dz);
-     if(d>.65){t.inCover=false;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);setBotAnimation(t,'run')}
-     else {t.inCover=true;setBotAnimation(t,'crouch')}
-     if(enemyPoint)t.group.rotation.y=Math.atan2(enemyPoint.x-t.group.position.x,-(enemyPoint.z-t.group.position.z));
+     if(d>.65){t.inCover=false;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run')}
+     else {t.inCover=true;t.isMoving=false;if(enemyPoint)t.group.rotation.y=Math.atan2(enemyPoint.x-t.group.position.x,-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
+     
      if(d>.65){if(t.mixer)t.mixer.update(dt);continue;}
     }
    }else {t.coverPoint=null;t.coverThreat=null;t.inCover=false}
@@ -429,9 +434,12 @@ function update(dt){
     const vz=(isPlayer?camera.position.z:victim.group.position.z)-t.group.position.z;
     const inv=1/Math.max(victimDistance,.001),approach=victimDistance>17?1:victimDistance<10?-.35:0;
     const dodging=performance.now()<t.evadeUntil;
+    const now=performance.now();
+    if(now>=t.nextBurstAt){t.burstUntil=now+520;t.nextBurstAt=now+1550+Math.random()*950;}
+    const firingBurst=now<t.burstUntil;
     const strafe=(dodging?t.evadeSide*1.25:Math.sin(clock.elapsedTime*1.25+t.phase)*.28);
     if(victimDistance<42){
-     if(!t.inCover){
+     if(!t.inCover&&!firingBurst){
       if(approach>0){
        const lateralX=(-vz*strafe)*.9,lateralZ=(vx*strafe)*.9;
        moveBotToward(t,(isPlayer?camera.position.x:victim.group.position.x)+lateralX,(isPlayer?camera.position.z:victim.group.position.z)+lateralZ,dodging?4.2:3.1,dt);
@@ -440,10 +448,10 @@ function update(dt){
        moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?3.6:1.8,dt);
       }
      }
-     setBotAnimation(t,dodging?'run':approach>.4?'run':approach<0?'crouch':'fire');
+     if(t.isMoving){t.group.rotation.y=t.navHeading??Math.atan2(vx,-vz);setBotAnimation(t,dodging?'run':approach<0?'crouch':'run');}
+     else {t.group.rotation.y=Math.atan2(vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
     }
-    t.group.rotation.y=Math.atan2(vx,-vz);
-    if(victimDistance<34&&performance.now()>t.fireAt){
+    if(victimDistance<34&&firingBurst&&performance.now()>t.fireAt){
      t.fireAt=performance.now()+1250+Math.random()*950;
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
      if(Math.random()<accuracy){
@@ -471,10 +479,10 @@ function update(dt){
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
     t.group.rotation.y=Math.atan2(seekDX,-seekDZ);
-    if(seekDist>1.4)moveBotToward(t,seekX,seekZ,3.0,dt);
-    setBotAnimation(t,'run');
+    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,3.0,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run');}
+    else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
-   if(t.mixer)t.mixer.update(dt);
+   if(t.mixer){t.mixer.update(dt);if(t.model){t.model.position.x=t.modelRootX;t.model.position.z=t.modelRootZ;}}
   }
   timeLeft=Math.max(0,timeLeft-dt);if(timeLeft===0)endMatch();
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
