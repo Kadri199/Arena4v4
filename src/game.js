@@ -339,7 +339,7 @@ function moveBotToward(t,gx,gz,speed,dt){
   if(cost<bestCost){bestCost=cost;best={vx,vz,angle}}
  }
  if(!best){t.navBlockedSince=(t.navBlockedSince||0)+dt;return false}
- t.navBlockedSince=0;t.navHeading=best.angle;t.isMoving=true;const travel=Math.min(speed*dt,distance);
+ t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance);
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
 function respawnBot(t,now){
@@ -422,8 +422,8 @@ function update(dt){
     if(!t.coverPoint&&enemyPoint)t.coverPoint=findCoverPoint(t,enemyPoint);
     if(t.coverPoint){
      const dx=t.coverPoint.x-t.group.position.x,dz=t.coverPoint.z-t.group.position.z,d=Math.hypot(dx,dz);
-     if(d>.65){t.inCover=false;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run')}
-     else {t.inCover=true;t.isMoving=false;if(enemyPoint)t.group.rotation.y=Math.atan2(enemyPoint.x-t.group.position.x,-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
+     if(d>.65){t.inCover=false;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);setBotAnimation(t,'run')}
+     else {t.inCover=true;t.isMoving=false;if(enemyPoint)t.group.rotation.y=Math.atan2(-(enemyPoint.x-t.group.position.x),-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
      
      if(d>.65){if(t.mixer)t.mixer.update(dt);continue;}
     }
@@ -448,8 +448,8 @@ function update(dt){
        moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?3.6:1.8,dt);
       }
      }
-     if(t.isMoving){t.group.rotation.y=t.navHeading??Math.atan2(vx,-vz);setBotAnimation(t,dodging?'run':approach<0?'crouch':'run');}
-     else {t.group.rotation.y=Math.atan2(vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
+     if(t.isMoving){setBotAnimation(t,dodging?'run':approach<0?'crouch':'run');}
+     else {t.group.rotation.y=Math.atan2(-vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
     }
     if(victimDistance<34&&firingBurst&&performance.now()>t.fireAt){
      t.fireAt=performance.now()+1250+Math.random()*950;
@@ -478,7 +478,7 @@ function update(dt){
    }else{
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
-    t.group.rotation.y=Math.atan2(seekDX,-seekDZ);
+    t.group.rotation.y=Math.atan2(-seekDX,-seekDZ);
     if(seekDist>1.4){moveBotToward(t,seekX,seekZ,3.0,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run');}
     else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
