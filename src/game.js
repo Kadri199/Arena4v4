@@ -331,7 +331,7 @@ function shoot(){
  const blockers=raycaster.intersectObjects(worldSolids,false);
  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
-  if(target.health<=0){sound('death');voiceCallout('Target down');target.alive=false;target.group.visible=false;target.respawn=now+700;kills++;score++;document.querySelector('.blue-score').textContent=score;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED');if(score>=30)endMatch()}
+  if(target.health<=0){voiceCallout('Target down');knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
  }
 }
