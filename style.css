@@ -4,3 +4,6 @@
 .mobile-grenade{position:absolute;right:185px;bottom:174px;width:48px;height:38px;border:1px solid #e46a62;border-radius:7px;background:rgba(100,20,20,.72);color:#fff;font:800 10px Inter;letter-spacing:.5px;touch-action:none}@media(min-width:701px){.mobile-grenade{display:none}}
 
 .loot-prompt{position:absolute;left:50%;top:61%;transform:translate(-50%,-50%);padding:10px 17px;border:1px solid rgba(231,190,111,.75);border-radius:5px;background:rgba(8,16,21,.88);color:#f4d28f;font:800 12px Inter,sans-serif;letter-spacing:2px;box-shadow:0 5px 24px #0008;opacity:0;visibility:hidden;transition:opacity .12s,visibility .12s;pointer-events:none}.loot-prompt.show{opacity:1;visibility:visible}
+
+@media(max-width:700px){.mobile-snipe,.mobile-aim{position:absolute;right:28px;width:58px;height:34px;border:1px solid #d9b56e;border-radius:6px;background:#111a20dd;color:#fff;font:800 9px Inter;letter-spacing:.5px}.mobile-snipe{bottom:260px}.mobile-aim{bottom:300px}}
+@media(min-width:701px){.mobile-snipe,.mobile-aim{display:none}}
