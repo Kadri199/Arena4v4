@@ -149,7 +149,7 @@ for(const x of [-46,-18,18,46]){
  line.position.set(x,.012,0);scene.add(line);
 }
 // Weapon view model — compact, detailed rifle silhouette
-const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.34,-.31,-.62);weapon.rotation.set(-.025,-.035,0);
+const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.43,-.20,-.50);weapon.rotation.set(-.025,-.035,0);
 const gunMat=new THREE.MeshStandardMaterial({color:0x20282d,metalness:.82,roughness:.34});
 const polymer=new THREE.MeshStandardMaterial({color:0x303a3e,roughness:.76});
 const edgeMat=new THREE.MeshStandardMaterial({color:0x59666a,metalness:.8,roughness:.3});
@@ -166,6 +166,19 @@ const sight=gunBox(weapon,0,.14,-.12,.07,.09,.12,polymer);
 gunBox(weapon,0,.195,-.12,.025,.018,.07,edgeMat);
 const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,.02,-.78);weapon.add(muzzleFlash);
 const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
+function addMuzzleEffect(parent,z){
+ const light=new THREE.PointLight(0xffa33b,0,4.5);light.position.set(0,.015,z);parent.add(light);
+ const flash=new THREE.Mesh(new THREE.ConeGeometry(.075,.22,8),new THREE.MeshBasicMaterial({color:0xffc04d,transparent:true,opacity:.98,depthWrite:false}));
+ flash.rotation.x=-Math.PI/2;flash.position.set(0,.015,z-.04);flash.visible=false;parent.add(flash);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0,depthWrite:false}));
+ core.position.set(0,.015,z-.02);parent.add(core);
+ return {light,flash,core};
+}
+function triggerMuzzle(effect){
+ effect.light.intensity=3.6;effect.flash.visible=true;effect.core.material.opacity=1;
+ setTimeout(()=>{effect.light.intensity=0;effect.flash.visible=false;effect.core.material.opacity=0;},65);
+}
+const sniperMuzzle=addMuzzleEffect(sniperWeapon,-.94);
 
 // Hand-held grenade, red ballistic preview lane and thrown grenade projectiles.
 const heldGrenade=new THREE.Group();heldGrenade.position.set(.30,-.27,-.48);heldGrenade.rotation.set(.2,.1,-.25);camera.add(heldGrenade);
@@ -277,7 +290,7 @@ function createTarget(x,z,index){
  targets.push(target);
  return target;
 }
-[[-20,48],[0,48],[20,48],[-24,-49],[-8,-49],[8,-49],[24,-49]].forEach((p,i)=>createTarget(p[0],p[1],i));
+[[-22,48],[0,48],[22,48],[-26,-49],[-9,-49],[9,-49],[26,-49]].forEach((p,i)=>createTarget(p[0],p[1],i));
 // Fast startup: load the smaller blue character set first so the player can deploy
 // without waiting for the larger red GLB. Red characters finish loading in the background.
 characterLoadPromise=loadTeamCharacter('blue').then(async blueReady=>{
@@ -435,7 +448,7 @@ function distanceDamage(base, distance, range=75, maxDrop=.7){const falloff=THRE
 function shoot(){
  const now=performance.now();
  if(selectedWeapon==='sniper'){
-  if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;
+  if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;triggerMuzzle(sniperMuzzle);
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(worldSolids,false);
   if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),190);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
@@ -445,7 +458,7 @@ function shoot(){
  sound('shot');
  for(const bot of targets){if(bot.alive&&bot.team==='red'){const dx=bot.group.position.x-camera.position.x,dz=bot.group.position.z-camera.position.z,dist=Math.hypot(dx,dz);const aimX=-Math.sin(yaw),aimZ=-Math.cos(yaw);if(dist<30&&(dx*aimX+dz*aimZ)/Math.max(dist,.01)>.55){bot.evadeUntil=now+700;bot.coverUntil=now+1700;bot.coverPoint=null;bot.evadeSide=Math.random()<.5?-1:1;}}}
 
- lastShot=now;ammo--;updateAmmo();recoil=Math.min(recoil+.12,.25);muzzleFlash.intensity=2.8;flashMesh.visible=true;
+ lastShot=now;ammo--;updateAmmo();recoil=Math.min(recoil+.12,.25);muzzleFlash.intensity=3.6;flashMesh.visible=true;
  setTimeout(()=>{muzzleFlash.intensity=0;flashMesh.visible=false},48);
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes);
@@ -462,7 +475,7 @@ let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
 let isSliding=false,slideUntil=0,slideCooldown=0,slideDirection=new THREE.Vector3();
 let selectedWeapon='rifle',sniperAmmo=5,sniperReserve=25,isAiming=false;
 const defaultFov=camera.fov;
-const sniperWeapon=new THREE.Group();sniperWeapon.visible=false;camera.add(sniperWeapon);sniperWeapon.position.set(.34,-.30,-.67);
+const sniperWeapon=new THREE.Group();sniperWeapon.visible=false;camera.add(sniperWeapon);sniperWeapon.position.set(.43,-.20,-.54);
 gunBox(sniperWeapon,0,0,0,.15,.16,.82,gunMat);gunBox(sniperWeapon,0,-.11,.16,.11,.19,.25,polymer);
 const sniperBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.72,12),gunMat);sniperBarrel.rotation.x=Math.PI/2;sniperBarrel.position.set(0,.015,-.55);sniperWeapon.add(sniperBarrel);
 const sniperScope=new THREE.Group();sniperScope.position.set(0,.17,-.13);sniperWeapon.add(sniperScope);
@@ -725,7 +738,7 @@ function update(dt){
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
  }
  recoil=THREE.MathUtils.lerp(recoil,0,Math.min(1,dt*11));
- weapon.position.y=-.31-recoil*.4;weapon.position.z=-.62+recoil;sniperWeapon.position.y=(isAiming?-.23:-.30)-recoil*.22;sniperWeapon.position.z=(isAiming?-.48:-.67)+recoil*.5;
+ weapon.position.y=-.20-recoil*.4;weapon.position.z=-.50+recoil;sniperWeapon.position.y=(isAiming?-.14:-.20)-recoil*.22;sniperWeapon.position.z=(isAiming?-.40:-.54)+recoil*.5;
  weapon.rotation.x=-.025+recoil*.8;
  if(grenadeHeld){heldGrenade.rotation.z=-.25+Math.sin(clock.elapsedTime*3)*.025;}
 }
