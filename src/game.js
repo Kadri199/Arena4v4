@@ -63,7 +63,7 @@ glass:new THREE.MeshStandardMaterial({color:0x263b43,metalness:.7,roughness:.25}
 };
 const boxGeo = new THREE.BoxGeometry(1,1,1);
 const ARENA_SCALE=.5;
-const arenaCollisionObjects=[],walkableRamps=[];
+const arenaCollisionObjects=[],walkableRamps=[],jumpSurfaces=[];
 function box(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);arenaCollisionObjects.push(m);return m;}
 function colliderBox(x,y,z,sx,sy,sz){const m=new THREE.Mesh(boxGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);scene.add(m);arenaCollisionObjects.push(m);return m;}
 function visualBox(x,y,z,sx,sy,sz,mat,shadow=true){const m=new THREE.Mesh(boxGeo,mat);m.position.set(x*.5,y*.5,z*.5);m.scale.set(sx*.5,sy*.5,sz*.5);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;}
@@ -76,6 +76,16 @@ function wall(x,z,length,height=8,thickness=1.5,alongX=true,rotation=0){const fi
 function diagonalWall(x,z,length,height=8,thickness=1.5,angle=Math.PI/4){return wall(x,z,length,height,thickness,true,angle);}
 function addRamp(x,z,width,length,height,rotation=0){const m=visualBox(x,height/2,z,width,.18,length,mats.concrete);m.rotation.set(Math.atan2(height,length),rotation,0);walkableRamps.push({x:x*.5,z:z*.5,width:width*.5,length:length*.5,height:height*.5,rotation});return m;}
 function groundHeightAt(x,z){let highest=0;for(const r of walkableRamps){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation),sn=Math.sin(r.rotation),lx=c*dx-sn*dz,lz=sn*dx+c*dz;if(Math.abs(lx)<=r.width/2&&Math.abs(lz)<=r.length/2)highest=Math.max(highest,THREE.MathUtils.clamp((.5-lz/r.length)*r.height,0,r.height));}return highest;}
+function addJumpPlatform(x,z,width,depth,sourceHeight,mat=machineMat){
+ const h=sourceHeight*.5,m=visualBox(x,sourceHeight/4,z,width,sourceHeight/2,depth,mat);
+ jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});
+ return m;
+}
+function jumpSurfaceAt(x,z,minHeight=-Infinity){
+ let top=-Infinity;
+ for(const p of jumpSurfaces)if(p.top>=minHeight&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
+ return top;
+}
 // Map footprint is exactly half the original full-size layout.
 wall(-53,0,124,9,2,false);wall(53,0,124,9,2,false);wall(0,-61,108,9,2,true);wall(0,61,108,9,2,true);
 // Four mirrored diagonal lanes; all primary walls exceed standing player height.
@@ -99,6 +109,14 @@ storageTank(-12,20,1.8,7);storageTank(12,20,1.8,7);storageTank(12,-20,1.8,6);sto
 const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
 function cargoTruck(x,z,rotation=0,paint=truckPaint){const c=Math.cos(rotation),sn=Math.sin(rotation),world=(px,pz)=>[x+px*c+pz*sn,z-px*sn+pz*c];const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82),w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
 cargoTruck(-34,-17,.16,truckPaint);cargoTruck(34,17,-.16,truckCab);cargoTruck(-34,17,-.16,truckCab);cargoTruck(34,-17,.16,truckPaint);
+for(const [x,z] of [[-34,-17],[34,17],[-34,17],[34,-17]])jumpSurfaces.push({x:x*.5,z:z*.5,halfX:4.5,halfZ:1.7,top:.875});
+// Multi-level climb routes: each landing is reachable by a normal jump from the previous step.
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ addJumpPlatform(sx*39,sz*24,9,8,1.2,oliveFinish);
+ addJumpPlatform(sx*34,sz*19,8,7,2.4,blueGreyFinish);
+ addJumpPlatform(sx*29,sz*14,8,7,3.6,rustFinish);
+ addJumpPlatform(sx*24,sz*9,9,8,4.8,machineMat);
+}
 // Oversized metal drums in balanced pairs.
 const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
 function bigBarrel(x,z,rotation=0){const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);core.rotation.y=rotation;cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);}
@@ -437,7 +455,7 @@ function shoot(){
  }
 }
 function endMatch(){if(!running)return;running=false;paused=false;fireHeld=false;$('hud').classList.add('hidden');$('pause').classList.add('hidden');$('match-end').classList.remove('hidden');const result=score===redScore?'MATCH DRAW':score>redScore?'BLUE TEAM WINS':'RED TEAM WINS';$('match-result').textContent=result;$('match-summary').textContent=`FINAL SCORE  ${score} — ${redScore}`;document.exitPointerLock?.()}
-let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false;
+let playerVerticalVelocity=0,playerGrounded=true,isCrouching=false,playerPlatformHeight=0;
 let isSliding=false,slideUntil=0,slideCooldown=0,slideDirection=new THREE.Vector3();
 let selectedWeapon='rifle',sniperAmmo=5,sniperReserve=25,isAiming=false;
 const defaultFov=camera.fov;
@@ -583,10 +601,24 @@ function update(dt){
   const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-29.5,29.5);
   if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
   if(canOccupy(camera.position.x,nextZ))camera.position.z=nextZ;
+  const eyeOffset=isSliding ? .78 : (isCrouching ? 1.08 : 1.72);
+  const rampHeight=groundHeightAt(camera.position.x,camera.position.z);
+  if(playerGrounded){
+   const standingSurface=jumpSurfaceAt(camera.position.x,camera.position.z);
+   playerPlatformHeight=standingSurface>=0?standingSurface:0;
+  }
+  const supportHeight=Math.max(rampHeight,playerPlatformHeight);
   if(keys.Space&&playerGrounded){playerVerticalVelocity=7.2;playerGrounded=false;setTimeout(()=>{keys.Space=false},80)}
+  const previousFeet=camera.position.y-eyeOffset;
   playerVerticalVelocity-=19*dt;camera.position.y+=playerVerticalVelocity*dt;
-  const eyeHeight=groundHeightAt(camera.position.x,camera.position.z)+(isSliding ? 0.78 : (isCrouching ? 1.08 : 1.72));
-  if(camera.position.y<=eyeHeight){camera.position.y=eyeHeight;playerVerticalVelocity=0;playerGrounded=true}
+  let landingHeight=rampHeight;
+  if(playerVerticalVelocity<=0){
+   const platformTop=jumpSurfaceAt(camera.position.x,camera.position.z,previousFeet-.12);
+   const currentFeet=camera.position.y-eyeOffset;
+   if(platformTop>=0&&currentFeet<=platformTop&&previousFeet>=platformTop-.12)landingHeight=Math.max(landingHeight,platformTop);
+  }
+  const eyeHeight=Math.max(supportHeight,landingHeight)+eyeOffset;
+  if(camera.position.y<=eyeHeight){camera.position.y=eyeHeight;playerVerticalVelocity=0;playerGrounded=true;playerPlatformHeight=landingHeight}
   if(!playerGrounded)camera.position.y=Math.max(.72,camera.position.y);
   
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
