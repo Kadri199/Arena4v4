@@ -16,3 +16,30 @@
 .map-workspace{display:flex;flex-direction:column}.map-toolbar,.map-footer{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;gap:10px;background:#17242c;flex-shrink:0}.map-toolbar>span{font:800 10px Inter;letter-spacing:1.1px}.map-toolbar>span i{display:inline-block;width:6px;height:6px;background:#70c68b;border-radius:50%;margin-right:7px}.map-toolbar small{color:#84949c;font-weight:500;margin-left:8px}.map-toolbar>div{display:flex;gap:6px}.map-toolbar button{background:#263640;border:1px solid #40515a;color:#dce4e8;padding:7px 10px;font-size:9px;font-weight:800;cursor:pointer}.map-toolbar button:hover{border-color:var(--accent)}.map-canvas-wrap{flex:1;min-height:260px;overflow:hidden;display:flex;justify-content:center;align-items:center;background:#101a20;padding:5px}.map-canvas-wrap canvas{position:static;width:auto;height:100%;max-width:100%;aspect-ratio:1080/1240;object-fit:contain;touch-action:none;cursor:crosshair}.map-footer{font-size:8px;letter-spacing:1px;color:#93a1a8}.map-maker-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-shrink:0}.map-maker-actions p{font-size:10px;color:#8d9ca4}.map-maker-actions .deploy-button{width:220px;height:46px}
 @media(max-width:760px){.map-maker{padding:12px;gap:9px}.map-maker-head h2{font-size:27px}.map-maker-layout{grid-template-columns:112px minmax(0,1fr);gap:7px}.map-palette{padding:6px;gap:5px}.map-tool{min-height:48px;gap:5px;padding:5px}.tool-symbol{width:27px;height:27px;flex-shrink:0}.map-tool b{font-size:8px}.map-tool small{font-size:7px}.palette-title{font-size:7px}.map-tool-help{font-size:7px;padding:6px}.map-toolbar,.map-footer{padding:7px;font-size:7px}.map-toolbar>div{gap:3px}.map-toolbar button{padding:6px 5px;font-size:7px}.map-toolbar>span{font-size:8px}.map-toolbar small{display:none}.map-canvas-wrap{min-height:250px}.map-maker-actions p{font-size:8px}.map-maker-actions .deploy-button{width:170px;height:42px;font-size:9px}.map-close{padding:9px;font-size:9px}.map-maker-launch{right:7%;bottom:12%;left:auto;top:auto;width:250px}}
 @media(max-height:700px) and (min-width:761px){.map-maker{padding-top:12px;padding-bottom:10px}.map-maker-head h2{font-size:27px}.map-maker-layout{grid-template-columns:190px minmax(0,1fr)}.map-tool{min-height:45px}.map-tool-help{font-size:8px}.map-maker-actions p{margin:0}}
+
+/* Android touch combat layout */
+@media(max-width:700px), (hover:none){
+  .mobile-controls{display:block;position:absolute;inset:0;pointer-events:none;z-index:4}
+  .mobile-controls button,.joystick{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+  .mobile-controls button{display:grid;place-items:center;color:#f4f6f7;background:rgba(13,23,30,.82);border:1px solid rgba(220,232,237,.48);border-radius:10px;font:800 9px Inter;letter-spacing:.45px;backdrop-filter:blur(5px);box-shadow:0 3px 12px #0006}
+  .mobile-fire{right:18px;bottom:92px;width:72px;height:72px;border-radius:50%!important;border:2px solid #e3b65d!important;background:rgba(190,135,48,.72)!important;font-size:11px!important}
+  .mobile-jump{right:102px;bottom:174px;width:52px;height:42px}
+  .mobile-crouch{right:102px;bottom:122px;width:52px;height:42px}
+  .mobile-slide{position:absolute;right:162px;bottom:174px;width:52px;height:42px;border-color:#d8a34d!important}
+  .mobile-interact{position:absolute;right:162px;bottom:122px;width:52px;height:42px}
+  .mobile-aim{right:18px;bottom:174px;width:52px;height:42px;border-color:#70aeca!important}
+  .mobile-snipe{right:18px;bottom:226px;width:52px;height:38px}
+  .mobile-reload{right:101px;bottom:226px;width:42px;height:38px}
+  .mobile-sprint{right:222px;bottom:122px;width:48px;height:42px}
+  .mobile-grenade{right:222px;bottom:174px;width:48px;height:42px}
+  .mobile-switch{position:absolute;right:101px;bottom:274px;width:52px;height:34px}
+  .joystick{left:22px;bottom:92px;width:116px;height:116px}
+  .joy-knob{pointer-events:none}
+}
+@media(max-width:380px){
+ .mobile-slide,.mobile-interact{right:154px}
+ .mobile-sprint,.mobile-grenade{right:210px}
+ .mobile-switch,.mobile-reload{right:91px}
+ .mobile-aim,.mobile-snipe,.mobile-fire{right:12px}
+ .joystick{left:14px;width:104px;height:104px}
+}
