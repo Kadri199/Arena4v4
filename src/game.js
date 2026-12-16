@@ -217,7 +217,7 @@ function createTarget(x,z,index){
  const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,.02,-.62);botRifle.add(botMuzzleLight);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,team,health:100,alive:true,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0};
+ const target={group:g,team,botRifle,health:100,alive:true,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0};
  hitMeshes.forEach(m=>{m.userData.target=target});
  targets.push(target);
  return target;
@@ -288,7 +288,7 @@ function updateGrenades(dt){
  for(let i=explosions.length-1;i>=0;i--){const e=explosions[i];e.age+=dt;const k=Math.min(1,e.age/.48);e.mesh.scale.setScalar(.25+k*5.5);e.mesh.material.opacity=.72*(1-k);e.light.intensity=5*(1-k);if(k>=1){scene.remove(e.mesh,e.light);e.mesh.geometry.dispose();e.mesh.material.dispose();explosions.splice(i,1);}}
 }
 function spawnBotTracer(bot,targetPoint){
- const muzzle=new THREE.Vector3(0,.02,-.64);bot.botRifle?.localToWorld(muzzle);
+ const muzzle=new THREE.Vector3(0,.02,-.64);if(bot.botRifle)bot.botRifle.localToWorld(muzzle);else muzzle.set(bot.group.position.x,1.3,bot.group.position.z);
  const geometry=new THREE.BufferGeometry().setFromPoints([muzzle,targetPoint.clone()]);
  const material=new THREE.LineBasicMaterial({color:bot.team==='blue'?0x8edbff:0xffb36b,transparent:true,opacity:.92});
  const line=new THREE.Line(geometry,material);scene.add(line);tracers.push({line,age:0});
