@@ -122,7 +122,7 @@ const heldGrenade=new THREE.Group();heldGrenade.position.set(.30,-.27,-.48);held
 const grenadeShell=new THREE.Mesh(new THREE.SphereGeometry(.125,14,12),new THREE.MeshStandardMaterial({color:0x536044,roughness:.82,metalness:.12}));heldGrenade.add(grenadeShell);
 const grenadeBand=new THREE.Mesh(new THREE.TorusGeometry(.128,.018,6,16),new THREE.MeshStandardMaterial({color:0x9a9d7a,metalness:.65,roughness:.4}));grenadeBand.rotation.x=Math.PI/2;heldGrenade.add(grenadeBand);
 const grenadePin=new THREE.Mesh(new THREE.TorusGeometry(.045,.009,5,12),edgeMat);grenadePin.position.set(.1,.07,.02);heldGrenade.add(grenadePin);heldGrenade.visible=false;
-let grenadeHeld=false,grenadeCount=3,trajectoryLine=null;const thrownGrenades=[],explosions=[];
+let grenadeHeld=false,grenadeHoldTime=0,grenadeCount=3,trajectoryLine=null;const thrownGrenades=[],explosions=[];
 const trajectoryMaterial=new THREE.MeshBasicMaterial({color:0xff3434,transparent:true,opacity:.88});
 
 // Target figures: grounded tactical silhouettes, neutral armor materials
@@ -158,7 +158,7 @@ async function loadTeamCharacter(team){
   for(const t of targets.filter(x=>x.team===team)){
    const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);
    // The blue and red GLBs have opposite authored forward axes. Normalize each independently.
-   model.rotation.y=team==='blue'?0:Math.PI;
+   model.rotation.y=Math.PI;
    const b=new THREE.Box3().setFromObject(model),center=b.getCenter(new THREE.Vector3());
    model.position.set(-center.x,-b.min.y,-center.z);
    model.updateMatrixWorld(true);
@@ -263,7 +263,7 @@ function updateGrenadeTrajectory(){
  if(points.length>1){const curve=new THREE.CatmullRomCurve3(points);trajectoryLine=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*3),.075,7,false),trajectoryMaterial);scene.add(trajectoryLine);}
 }
 function releaseGrenade(){
- if(!grenadeHeld)return;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;
+ if(!grenadeHeld)return;const fuseAge=grenadeHoldTime;grenadeHoldTime=0;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;
  if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}
  if(grenadeCount<=0){showToast('NO GRENADES LEFT');return;}
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
@@ -272,7 +272,7 @@ function releaseGrenade(){
  const projectile=new THREE.Group();
  const shell=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshStandardMaterial({color:0x526044,roughness:.8,metalness:.15}));projectile.add(shell);
  const band=new THREE.Mesh(new THREE.TorusGeometry(.142,.018,6,14),new THREE.MeshStandardMaterial({color:0xb4ad83,metalness:.5,roughness:.45}));band.rotation.x=Math.PI/2;projectile.add(band);projectile.position.copy(start);scene.add(projectile);
- thrownGrenades.push({mesh:projectile,velocity,age:0});grenadeCount--;if($('mobile-grenade'))$('mobile-grenade').textContent='G '+grenadeCount;showToast('GRENADE OUT · '+grenadeCount+' LEFT');
+ thrownGrenades.push({mesh:projectile,velocity,age:fuseAge});grenadeCount--;if($('mobile-grenade'))$('mobile-grenade').textContent='G '+grenadeCount;showToast('GRENADE OUT · '+grenadeCount+' LEFT');
 }
 function detonateGrenade(g){
  const pos=g.mesh.position.clone();scene.remove(g.mesh);
@@ -282,9 +282,19 @@ function detonateGrenade(g){
  sound('explosion');showToast('GRENADE DETONATED');
 }
 function updateGrenades(dt){
- if(grenadeHeld)updateGrenadeTrajectory();
- for(let i=thrownGrenades.length-1;i>=0;i--){const g=thrownGrenades[i];g.age+=dt;g.velocity.y-=9.8*dt;g.mesh.position.addScaledVector(g.velocity,dt);g.mesh.rotation.x+=dt*7;g.mesh.rotation.z+=dt*5;if(g.mesh.position.y<=.22||g.age>=2.25){detonateGrenade(g);thrownGrenades.splice(i,1);}}
+ updateTracers(dt);
+ if(grenadeHeld){grenadeHoldTime+=dt;updateGrenadeTrajectory();if(grenadeHoldTime>=5)releaseGrenade();}
+ for(let i=thrownGrenades.length-1;i>=0;i--){const g=thrownGrenades[i];g.age+=dt;g.velocity.y-=9.8*dt;g.mesh.position.addScaledVector(g.velocity,dt);g.mesh.rotation.x+=dt*7;g.mesh.rotation.z+=dt*5;if(g.mesh.position.y<=.22){g.mesh.position.y=.22;g.velocity.y=Math.abs(g.velocity.y)*.38;g.velocity.x*=.72;g.velocity.z*=.72;}if(g.age>=5){detonateGrenade(g);thrownGrenades.splice(i,1);}}
  for(let i=explosions.length-1;i>=0;i--){const e=explosions[i];e.age+=dt;const k=Math.min(1,e.age/.48);e.mesh.scale.setScalar(.25+k*5.5);e.mesh.material.opacity=.72*(1-k);e.light.intensity=5*(1-k);if(k>=1){scene.remove(e.mesh,e.light);e.mesh.geometry.dispose();e.mesh.material.dispose();explosions.splice(i,1);}}
+}
+function spawnBotTracer(bot,targetPoint){
+ const muzzle=new THREE.Vector3(0,.02,-.64);bot.botRifle?.localToWorld(muzzle);
+ const geometry=new THREE.BufferGeometry().setFromPoints([muzzle,targetPoint.clone()]);
+ const material=new THREE.LineBasicMaterial({color:bot.team==='blue'?0x8edbff:0xffb36b,transparent:true,opacity:.92});
+ const line=new THREE.Line(geometry,material);scene.add(line);tracers.push({line,age:0});
+}
+function updateTracers(dt){
+ for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.age+=dt;t.line.material.opacity=Math.max(0,1-t.age/.12);if(t.age>=.12){scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();tracers.splice(i,1);}}
 }
 function shoot(){
  const now=performance.now();if(now-lastShot<105||reloading||ammo<=0)return;
@@ -317,7 +327,7 @@ $('deploy').addEventListener('click',startGame);$('resume').addEventListener('cl
 $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 $('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
-function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;weapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
+function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;weapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='KeyC')isCrouching=true;if(e.code==='Escape'&&running&&!paused)pauseGame()});
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC')isCrouching=false});
 
@@ -476,7 +486,7 @@ function update(dt){
     if(!t.coverPoint&&enemyPoint)t.coverPoint=findCoverPoint(t,enemyPoint);
     if(t.coverPoint){
      const dx=t.coverPoint.x-t.group.position.x,dz=t.coverPoint.z-t.group.position.z,d=Math.hypot(dx,dz);
-     if(d>.65){t.inCover=false;t.isCrouching=true;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,2.05,dt);setBotAnimation(t,'crouchWalk')}
+     if(d>.65){t.inCover=false;t.isCrouching=true;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);setBotAnimation(t,'crouchWalk')}
      else {t.inCover=true;t.isMoving=false;t.isCrouching=true;if(enemyPoint)t.group.rotation.y=Math.atan2(-(enemyPoint.x-t.group.position.x),-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
      
      if(d>.65){if(t.mixer)t.mixer.update(dt);continue;}
@@ -496,10 +506,10 @@ function update(dt){
      if(!t.inCover&&!firingBurst){
       if(approach>0){
        const lateralX=(-vz*strafe)*.9,lateralZ=(vx*strafe)*.9;
-       moveBotToward(t,(isPlayer?camera.position.x:victim.group.position.x)+lateralX,(isPlayer?camera.position.z:victim.group.position.z)+lateralZ,dodging?5.2:4.6,dt);
+       moveBotToward(t,(isPlayer?camera.position.x:victim.group.position.x)+lateralX,(isPlayer?camera.position.z:victim.group.position.z)+lateralZ,dodging?8.5:7.2,dt);
       }else{
        const sx=-vz*strafe,sz=vx*strafe;
-       moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?4.4:2.5,dt);
+       moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?7.2:4.2,dt);
       }
      }
      if(t.isMoving){setBotAnimation(t,t.isCrouching?'crouchWalk':dodging?'run':approach<0?'crouchWalk':'run');}
@@ -507,7 +517,8 @@ function update(dt){
     }
     if(victimDistance<48&&firingBurst&&performance.now()>t.fireAt){
      t.fireAt=performance.now()+1250+Math.random()*950;sound('botShot');
-     if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=2.2;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},65)}
+     if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=3.8;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},105)}
+     const shotPoint=isPlayer?new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.25,victim.group.position.z):null;if(shotPoint)spawnBotTracer(t,shotPoint);
      if(Math.random()<.12&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t.team==='blue'?'Contact! Engaging!':'Enemy spotted! Fire!');u.lang='en-US';u.rate=1.12;u.pitch=t.team==='blue'?.92:0.78;u.volume=.7;speechSynthesis.speak(u)}
      const accuracy=THREE.MathUtils.clamp(.72-victimDistance*.012,.22,.62);
      if(Math.random()<accuracy){
@@ -535,7 +546,7 @@ function update(dt){
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
     t.group.rotation.y=Math.atan2(-seekDX,-seekDZ);
-    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,4.0,dt);setBotAnimation(t,'run');}
+    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,6.5,dt);setBotAnimation(t,'run');}
     else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
    if(t.mixer){t.mixer.update(dt);if(t.model){t.model.position.x=t.modelRootX;t.model.position.z=t.modelRootZ;}}
