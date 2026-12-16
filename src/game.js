@@ -81,7 +81,7 @@ wall(-53,0,124,9,2,false);wall(53,0,124,9,2,false);wall(0,-61,108,9,2,true);wall
 // Four mirrored diagonal lanes; all primary walls exceed standing player height.
 for(const sx of [-1,1])for(const sz of [-1,1]){const angle=sx===sz?Math.PI/4:-Math.PI/4;diagonalWall(sx*35,sz*29,22,8.5,2,angle);diagonalWall(sx*27,sz*15,15,8,1.8,-angle);diagonalWall(sx*43,sz*3,17,8.5,2,angle);}
 // Central warehouse shell with large open loading entrances.
-wall(-18,0,28,10,1.8,false);wall(18,0,28,10,1.8,false);wall(-9,-27,18,10,1.8,true);wall(9,-27,18,10,1.8,true);wall(-9,27,18,10,1.8,true);wall(9,27,18,10,1.8,true);
+wall(-18,0,54,10,1.8,false);wall(18,0,54,10,1.8,false);wall(-13,-27,8,10,1.8,true);wall(13,-27,8,10,1.8,true);wall(-13,27,8,10,1.8,true);wall(13,27,8,10,1.8,true);
 for(const z of [-22,0,22]){visualBox(0,10.4,z,37,.8,1.4,mats.metal);for(const x of [-17,17])visualBox(x,9.5,z,1.1,2,1.1,mats.metal);}
 for(const x of [-17,17])for(const z of [-23,23])visualBox(x,10.8,z,2.2,.45,2.2,blueGreyFinish);
 // Heavy machinery and tanks inside the warehouse.
@@ -94,18 +94,18 @@ function industrialMachine(x,z,rotation=0){
 }
 industrialMachine(-10,-7,.08);industrialMachine(10,7,-.08);
 function storageTank(x,z,radius=2.2,height=7){colliderBox(x,height/2,z,radius*2,height,radius*2);cylinder(x,height/2,z,radius,radius,height,machineMat,20);cylinder(x,height+.08,z,radius+.12,radius+.12,.22,machineAccent,20);cylinder(x,height+.25,z,radius*.72,radius*.72,.18,mats.metal,20);for(const side of [-1,1])box(x+side*(radius+.35),height*.52,z,.32,height*.95,.32,mats.metal);}
-storageTank(-12,12,2.2,7);storageTank(12,-12,2.2,7);storageTank(12,12,1.8,6);storageTank(-12,-12,1.8,6);
+storageTank(-12,20,1.8,7);storageTank(12,20,1.8,7);storageTank(12,-20,1.8,6);storageTank(-12,-20,1.8,6);
 // Four large cargo trucks, arranged as diagonal mirror pairs.
 const truckPaint=new THREE.MeshStandardMaterial({color:0x59645e,metalness:.35,roughness:.78}),truckCab=new THREE.MeshStandardMaterial({color:0x777b72,metalness:.32,roughness:.72}),truckGlass=new THREE.MeshStandardMaterial({color:0x263d45,metalness:.5,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x15191b,roughness:1});
-function cargoTruck(x,z,rotation=0,paint=truckPaint){colliderBox(x,.72,z,18,1.44,6.8);const add=(px,py,pz,sx,sy,sz,mat)=>{const m=visualBox(x+px,py,z+pz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const w=cylinder(x+axle,.65,z+side*3.45,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(x+axle,.65,z+side*3.82,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
+function cargoTruck(x,z,rotation=0,paint=truckPaint){const c=Math.cos(rotation),sn=Math.sin(rotation),world=(px,pz)=>[x+px*c+pz*sn,z-px*sn+pz*c];const col=colliderBox(x,.72,z,18,1.44,6.8);col.rotation.y=rotation;const add=(px,py,pz,sx,sy,sz,mat)=>{const [wx,wz]=world(px,pz),m=visualBox(wx,py,wz,sx,sy,sz,mat);m.rotation.y=rotation;return m;};add(0,1,0,18,1.5,6.8,paint);add(-2.2,3.05,0,11.2,4.1,6.5,paint);add(7,2.45,0,4.2,3.1,6.5,truckCab);add(7.1,3.1,-3.29,2.1,1.2,.12,truckGlass);add(7.1,3.1,3.29,2.1,1.2,.12,truckGlass);add(9.3,2.15,0,1.4,1,6.2,mats.metal);for(const side of [-1,1])for(const axle of [-6.3,1.4,7.2]){const [wx,wz]=world(axle,side*3.45),[hx,hz]=world(axle,side*3.82),w=cylinder(wx,.65,wz,1,1,.7,rubber,16);w.rotation.z=Math.PI/2;w.rotation.y=rotation;const h=cylinder(hx,.65,hz,.42,.42,.08,mats.metal,14);h.rotation.z=Math.PI/2;h.rotation.y=rotation;}add(-2.2,5.18,0,11.5,.24,6.8,mats.metal);addRamp(x+Math.sin(rotation)*7.5,z+Math.cos(rotation)*7.5,5.5,13,2.25,rotation);}
 cargoTruck(-34,-17,.16,truckPaint);cargoTruck(34,17,-.16,truckCab);cargoTruck(-34,17,-.16,truckCab);cargoTruck(34,-17,.16,truckPaint);
 // Oversized metal drums in balanced pairs.
 const barrelMat=new THREE.MeshStandardMaterial({color:0x72513d,metalness:.48,roughness:.76});
 function bigBarrel(x,z,rotation=0){const core=box(x,2.15,z,1.55,4.3,1.55,barrelMat);core.rotation.y=rotation;cylinder(x,2.15,z,.82,.82,4.25,barrelMat,20);for(const y of [.18,4.12])cylinder(x,y,z,.88,.88,.16,mats.metal,20);cylinder(x,4.34,z,.72,.72,.12,mats.darkConcrete,20);}
-for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*23,sz*23);bigBarrel(sx*25,sz*20,.2);}
+for(const sx of [-1,1])for(const sz of [-1,1]){bigBarrel(sx*43,sz*48);bigBarrel(sx*47,sz*42,.2);}
 // Walk-up ramps lead onto truck beds and warehouse service platforms.
-addRamp(-8,0,5,16,2.4,0);addRamp(8,0,5,16,2.4,Math.PI);
-for(const x of [-8,8]){box(x,2.55,0,4.8,.5,12,mats.metal);for(const z of [-5,5])box(x,2.95,z,4.8,.18,.3,machineAccent);}
+addRamp(0,0,5,16,2.4,0);
+box(0,2.55,0,4.8,.5,12,mats.metal);for(const z of [-5,5])box(0,2.95,z,4.8,.18,.3,machineAccent);
 for(const x of [-17,17])for(const z of [-25,25])visualBox(x,5,z,1.5,10,1.5,brickFinish);
 
 // Weapon view model — compact, detailed rifle silhouette
