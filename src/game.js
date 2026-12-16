@@ -201,21 +201,18 @@ async function loadTeamCharacter(team){
    model.traverse(o=>{if(o.isMesh){o.castShadow=!isTouch;o.receiveShadow=true}});
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
-   // Reattach the rifle after replacing the fallback mesh with the GLB character.
-   if(t.botRifle){
-    t.botRifle.position.set(0,1.27,-.39);t.botRifle.rotation.set(-.04,0,0);t.group.add(t.botRifle);
-    // Overlay forearms and hands so both hands visibly hold the rifle regardless of GLB arm animation.
-    if(!t.weaponArms){
-     const sleeveMat=new THREE.MeshStandardMaterial({color:team==='blue'?0x354b54:0x51413a,roughness:.92});
-     const gloveMat=new THREE.MeshStandardMaterial({color:0x202629,roughness:.9});
-     const makeArm=(a,b,r,mat)=>{
-      const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
-      const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.04,delta.length()-r*2),4,8),mat);
-      mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;t.group.add(mesh);return mesh;
-     };
-     t.weaponArms=[makeArm([-.35,1.48,.02],[-.13,1.28,-.31],.085,sleeveMat),makeArm([.35,1.48,.02],[.13,1.28,-.31],.085,sleeveMat)];
-     for(const x of [-.13,.13]){const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),gloveMat);hand.position.set(x,1.25,-.34);t.group.add(hand);t.weaponArms.push(hand);}
-    }
+   // Keep the imported character's own held weapon; do not attach a second rifle at the pelvis.
+   // Forearm overlays preserve the two-handed pose without adding another gun.
+   if(!t.weaponArms){
+    const sleeveMat=new THREE.MeshStandardMaterial({color:team==='blue'?0x354b54:0x51413a,roughness:.92});
+    const gloveMat=new THREE.MeshStandardMaterial({color:0x202629,roughness:.9});
+    const makeArm=(a,b,r,mat)=>{
+     const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
+     const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.04,delta.length()-r*2),4,8),mat);
+     mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;t.group.add(mesh);return mesh;
+    };
+    t.weaponArms=[makeArm([-.35,1.48,.02],[-.13,1.28,-.31],.085,sleeveMat),makeArm([.35,1.48,.02],[.13,1.28,-.31],.085,sleeveMat)];
+    for(const x of [-.13,.13]){const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),gloveMat);hand.position.set(x,1.25,-.34);t.group.add(hand);t.weaponArms.push(hand);}
    }
    const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
@@ -259,16 +256,13 @@ function createTarget(x,z,index){
   const bootToe=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.24),jointMat);bootToe.position.set(side*.16,.12,-.18);g.add(bootToe);
  }
  const belt=new THREE.Mesh(new THREE.BoxGeometry(.57,.11,.36),gunMat);belt.position.set(0,.91,0);g.add(belt);
- const sling=new THREE.Mesh(new THREE.BoxGeometry(.045,.66,.045),edgeMat);sling.position.set(.17,1.34,.04);sling.rotation.z=-.3;g.add(sling);
- const botRifle=new THREE.Group();botRifle.position.set(0,1.27,-.39);botRifle.rotation.set(-.04,0,0);g.add(botRifle);
- const botBody=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.48),gunMat);botRifle.add(botBody);
- const botBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.34,8),edgeMat);botBarrel.rotation.x=Math.PI/2;botBarrel.position.z=-.36;botRifle.add(botBarrel);
- const botStock=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.18),polymer);botStock.position.z=.27;botRifle.add(botStock);
- const botMuzzle=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95}));botMuzzle.rotation.x=-Math.PI/2;botMuzzle.position.set(0,.02,-.64);botMuzzle.visible=false;botRifle.add(botMuzzle);
- const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,.02,-.62);botRifle.add(botMuzzleLight);
+ // Muzzle flash and light are independent of the model; no duplicate rifle is rendered.
+ const botMuzzle=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95}));
+ botMuzzle.rotation.x=-Math.PI/2;botMuzzle.position.set(0,1.29,-.84);botMuzzle.visible=false;g.add(botMuzzle);
+ const botMuzzleLight=new THREE.PointLight(0xffad55,0,3);botMuzzleLight.position.set(0,1.29,-.82);g.add(botMuzzleLight);
  const hitMeshes=[torso,plate,head,...limbs,visor];
  hitMeshes.forEach(m=>{m.userData.target=g;m.userData.isHead=m===head});
- const target={group:g,team,botRifle,health:100,alive:true,knockedDown:false,ammo:30,reserve:60,botGrenadeCount:2,grenadeAt:performance.now()+2500+Math.random()*2500,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0,slideUntil:0,slideCooldown:0,lastEnemyPosition:null,lastEnemySeen:0};
+ const target={group:g,team,health:100,alive:true,knockedDown:false,ammo:30,reserve:60,botGrenadeCount:2,grenadeAt:performance.now()+2500+Math.random()*2500,baseX:x,baseZ:z,botMuzzle,botMuzzleLight,phase:Math.random()*6.28,hitMeshes,respawn:0,fireAt:performance.now()+350+Math.random()*500,walk:Math.random(),sightTarget:null,sightPlayer:false,nextSense:0,mixer:null,characterClips:[],activeAction:null,activeClip:null,evadeUntil:0,evadeSide:Math.random()<.5?-1:1,coverUntil:0,coverPoint:null,coverThreat:null,inCover:false,navHeading:team==='blue'?0:Math.PI,navBlockedSince:0,slideUntil:0,slideCooldown:0,lastEnemyPosition:null,lastEnemySeen:0};
  hitMeshes.forEach(m=>{m.userData.target=target});
  targets.push(target);
  return target;
@@ -409,7 +403,7 @@ function knockDownBot(t,now){
  sound('botDeath');if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
 }
 function spawnBotTracer(bot,targetPoint){
- const muzzle=new THREE.Vector3(0,.02,-.64);if(bot.botRifle&&bot.botRifle.parent)bot.botRifle.localToWorld(muzzle);else muzzle.set(bot.group.position.x,1.3,bot.group.position.z);
+ const muzzle=new THREE.Vector3(0,1.29,-.84);bot.group.localToWorld(muzzle);
  const geometry=new THREE.BufferGeometry().setFromPoints([muzzle,targetPoint.clone()]);
  const material=new THREE.LineBasicMaterial({color:bot.team==='blue'?0x8edbff:0xffb36b,transparent:true,opacity:.92});
  const line=new THREE.Line(geometry,material);scene.add(line);tracers.push({line,age:0});
@@ -674,7 +668,7 @@ function update(dt){
      if(firingBurst||t.inCover){
       // Keep the torso/rifle facing the enemy while the legs can continue strafing.
       t.group.rotation.y=Math.atan2(-vx,-vz);
-      if(t.botRifle){const targetY=isPlayer?camera.position.y-.25:1.25;t.botRifle.rotation.x=THREE.MathUtils.clamp(Math.atan2(targetY-1.14,Math.max(.1,victimDistance)),-.24,.32);}
+      
      }
      if(t.isMoving){setBotAnimation(t,t.isSliding?'run':dodging?'run':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);t.isCrouching=false;setBotAnimation(t,firingBurst?'fire':'idle');}
