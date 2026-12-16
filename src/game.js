@@ -510,9 +510,9 @@ function startGame(){
 }
 function pauseGame(){if(!running)return;if(grenadeHeld){grenadeHeld=false;heldGrenade.visible=false;syncWeaponVisibility();if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}}paused=true;$('pause').classList.remove('hidden');document.exitPointerLock?.()}
 function resumeGame(){paused=false;$('pause').classList.add('hidden');if(!isTouch)renderer.domElement.requestPointerLock?.()}
-$('deploy').addEventListener('click',startGame);$('resume').addEventListener('click',resumeGame);
-$('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
-$('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
+$('deploy')?.addEventListener('click',startGame);$('resume')?.addEventListener('click',resumeGame);
+$('exit')?.addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
+$('match-menu')?.addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
 function beginGrenade(){if(!running||paused||grenadeHeld||grenadeCount<=0)return;grenadeHeld=true;grenadeHoldTime=0;syncWeaponVisibility();updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE TO THROW')}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat)beginGrenade();if(e.code==='KeyR')reload();if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('sniper');if(e.code==='KeyC'){if((keys.ShiftLeft||keys.ShiftRight)&&beginSlide()){}else isCrouching=true;}if(e.code==='Escape'&&running&&!paused)pauseGame()});
@@ -532,7 +532,7 @@ joystick?.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.
 function joyMove(t){const r=joystick.getBoundingClientRect(),dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),len=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/42;joy.y=Math.sin(a)*len/42;joySprint=joy.y<-.82&&Math.abs(joy.x)<.58;if(knob)knob.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
 function joyEnd(e){for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy={x:0,y:0};joySprint=false;if(knob)knob.style.transform='translate(0,0)'}}
 joystick?.addEventListener('touchend',joyEnd);joystick?.addEventListener('touchcancel',joyEnd);
-$('mobile-fire')?.addEventListener('touchstart',e=>{e.preventDefault();fireHeld=true;shoot()},{passive:false});$('mobile-fire').addEventListener('touchend',()=>fireHeld=false);
+$('mobile-fire')?.addEventListener('touchstart',e=>{e.preventDefault();fireHeld=true;shoot()},{passive:false});$('mobile-fire')?.addEventListener('touchend',()=>fireHeld=false);
 $('mobile-aim')?.addEventListener('touchstart',e=>{e.preventDefault();setAim(true)},{passive:false});$('mobile-aim')?.addEventListener('touchend',()=>setAim(false));$('mobile-aim')?.addEventListener('touchcancel',()=>setAim(false));$('mobile-snipe')?.addEventListener('click',()=>selectWeapon(selectedWeapon==='sniper'?'rifle':'sniper'));
 $('mobile-grenade')?.addEventListener('touchstart',e=>{e.preventDefault();beginGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchend',e=>{e.preventDefault();releaseGrenade()},{passive:false});$('mobile-grenade')?.addEventListener('touchcancel',()=>releaseGrenade());
 $('mobile-reload')?.addEventListener('click',reload);
