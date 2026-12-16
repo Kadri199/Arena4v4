@@ -308,14 +308,12 @@ function unlockGameAudio(){
 const voiceUrls={
  hit:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-1.wav','https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
  death:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-death.wav'],
- respawn:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
- botHit:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-1.wav','https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
- botDeath:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-death.wav']
+ respawn:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav']
 };
 function playVoice(type){
  const choices=voiceUrls[type];if(!choices?.length)return;
  const url=choices[Math.floor(Math.random()*choices.length)];
- const clip=new Audio(url);clip.preload='auto';clip.volume=type==='death'?.78:type==='botDeath'?.30:type==='botHit'?.18:type==='respawn'?.22:.48;clip.playbackRate=.96+Math.random()*.08;clip.play().catch(()=>{});
+ const clip=new Audio(url);clip.preload='auto';clip.volume=type==='death'?.78:type==='respawn'?.22:.48;clip.playbackRate=.96+Math.random()*.08;clip.play().catch(()=>{});
 }
 function sound(type){
  try{
@@ -401,7 +399,7 @@ function launchBotGrenade(t,target){
 function knockDownBot(t,now){
  if(!t.alive||t.knockedDown)return;t.alive=false;t.knockedDown=true;t.group.visible=true;t.fallAge=0;t.fallStartY=t.group.position.y;t.respawn=now+1550;t.isMoving=false;
  createDeathLoot(t.group.position.x,t.group.position.z,Math.max(6,Math.floor((t.ammo||24)*.45)),Math.max(10,Math.floor((t.reserve||40)*.4)),t.botGrenadeCount||0);
- sound('botDeath');if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
+ if(t.team==='blue'){redScore++;document.querySelector('.red-score').textContent=redScore;if(redScore>=30)endMatch()}else{score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch()}
 }
 function spawnBotTracer(bot,targetPoint){
  const muzzle=new THREE.Vector3(0,1.29,-.84);bot.group.localToWorld(muzzle);
@@ -558,7 +556,7 @@ function respawnBot(t,now,playCue=false){
  t.health=100;t.alive=true;t.knockedDown=false;t.group.rotation.set(0,0,0);t.group.visible=true;t.isCrouching=false;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.isCrouching=false;t.isSliding=false;t.slideUntil=0;t.slideCooldown=0;t.lastEnemyPosition=null;t.lastEnemySeen=0;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
  t.group.rotation.y=t.team==='blue'?0:Math.PI;t.sightTarget=null;t.sightPlayer=false;t.nextSense=0;
  t.coverUntil=0;t.coverPoint=null;t.coverThreat=null;t.inCover=false;t.evadeUntil=0;
- t.fireAt=now+250+Math.random()*250;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.grenadeAt=now+3500+Math.random()*2500;t.knockedDown=false;t.navHeading=t.team==='blue'?0:Math.PI;t.navBlockedSince=0;if(playCue)sound('respawn');
+ t.fireAt=now+250+Math.random()*250;t.ammo=30;t.reserve=60;t.botGrenadeCount=2;t.grenadeAt=now+3500+Math.random()*2500;t.knockedDown=false;t.navHeading=t.team==='blue'?0:Math.PI;t.navBlockedSince=0;
 }
 
 function update(dt){
@@ -690,7 +688,7 @@ function update(dt){
         playerVerticalVelocity=0;playerGrounded=true;setTimeout(()=>{camera.position.set(0,1.72+groundHeightAt(0,23),23);health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');},1050);
        }
       }else{
-       victim.health-=distanceDamage(28,victimDistance,26,.72);sound('botHit');victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
+       victim.health-=distanceDamage(28,victimDistance,26,.72);victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
        if(victim.health<=0)knockDownBot(victim,performance.now());
       }
      }
