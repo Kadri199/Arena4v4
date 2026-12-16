@@ -347,13 +347,14 @@ function spawnBotTracer(bot,targetPoint){
 function updateTracers(dt){
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.age+=dt;t.line.material.opacity=Math.max(0,1-t.age/.12);if(t.age>=.12){scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();tracers.splice(i,1);}}
 }
+function distanceDamage(base, distance, range=75, maxDrop=.7){const falloff=THREE.MathUtils.clamp(Math.max(0,distance-5)/Math.max(1,range-5),0,1);return Math.max(1,Math.round(base*(1-maxDrop*falloff));}
 function shoot(){
  const now=performance.now();
  if(selectedWeapon==='sniper'){
   if(now-lastShot<850||reloading||sniperAmmo<=0)return;lastShot=now;sniperAmmo--;sound('shot');recoil=.16;
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes),hits=raycaster.intersectObjects(meshes,false),blockers=raycaster.intersectObjects(worldSolids,false);
-  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;target.health-=hit.userData.isHead?200:100;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),140);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
+  if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object,target=hit.userData.target;const baseDamage=hit.userData.isHead?200:100;target.health-=distanceDamage(baseDamage,hits[0].distance,160,.45);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);$('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),140);if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'SNIPER HEADSHOT':'SNIPER ELIMINATION')}else showToast('SNIPER HIT')}
   $('ammo').textContent=sniperAmmo;$('reserve').textContent=sniperReserve;return;
  }
  if(now-lastShot<105||reloading||ammo<=0)return;
@@ -366,7 +367,7 @@ function shoot(){
  const meshes=targets.filter(t=>t.alive&&t.team==='red').flatMap(t=>t.hitMeshes);
  const hits=raycaster.intersectObjects(meshes,false);
  const blockers=raycaster.intersectObjects(worldSolids,false);
- if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;target.health-=hit.userData.isHead?100:38;target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
+ if(hits.length&&(!blockers.length||blockers[0].distance>hits[0].distance)){const hit=hits[0].object;const target=hit.userData.target;const baseDamage=hit.userData.isHead?100:38;target.health-=distanceDamage(baseDamage,hits[0].distance,55,.72);target.coverUntil=now+3200;target.coverPoint=null;target.coverThreat=new THREE.Vector3(camera.position.x,1.45,camera.position.z);target.evadeUntil=now+550;
   $('hitmarker').classList.add('show');setTimeout(()=>$('hitmarker').classList.remove('show'),110);
   if(target.health<=0){knockDownBot(target,now);kills++;showToast(hit.userData.isHead?'HEADSHOT':'ENEMY ELIMINATED')}
   else showToast(hit.userData.isHead?'HEAD HIT':'HIT CONFIRMED');
@@ -611,7 +612,7 @@ function update(dt){
      const accuracy=THREE.MathUtils.clamp(1-Math.max(0,victimDistance-4)/52*.88,.12,1);
      if(Math.random()<accuracy){
       if(isPlayer){
-       health=Math.max(0,health-13);sound('hit');$('health').textContent=health;$('health-fill').style.width=health+'%';
+       health=Math.max(0,health-distanceDamage(13,victimDistance,52,.72));sound('hit');$('health').textContent=health;$('health-fill').style.width=health+'%';
        $('damage-overlay').classList.add('active');setTimeout(()=>$('damage-overlay').classList.remove('active'),160);
        if(health<=0&&!playerRespawning){
         playerRespawning=true;createDeathLoot(camera.position.x,camera.position.z,ammo,reserve,grenadeCount);ammo=30;reserve=120;grenadeCount=2;updateAmmo();if($('mobile-grenade'))$('mobile-grenade').textContent='G 2';sound('death');showToast('RESPAWNING');redScore++;document.querySelector('.red-score').textContent=redScore;
@@ -619,7 +620,7 @@ function update(dt){
         camera.position.set(0,1.72,50);playerVerticalVelocity=0;playerGrounded=true;health=100;$('health').textContent=health;$('health-fill').style.width='100%';playerRespawning=false;sound('respawn');
        }
       }else{
-       victim.health-=28;victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
+       victim.health-=distanceDamage(28,victimDistance,52,.72);victim.coverUntil=performance.now()+1300;victim.coverPoint=null;victim.coverThreat=new THREE.Vector3(t.group.position.x,1.45,t.group.position.z);victim.evadeUntil=performance.now()+500;
        if(victim.health<=0)knockDownBot(victim,performance.now());
       }
      }
