@@ -1,6 +1,12 @@
 name: Build Arena4v4 character assets
 
 on:
+  push:
+    branches:
+      - dev/glb-character-lab
+    paths:
+      - 'character-lab/*.json'
+      - '.github/workflows/characters.yml'
   workflow_dispatch:
     inputs:
       detail:
@@ -27,28 +33,33 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: ''
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ara3d
+          key: ara3d-data-0.29.1-${{ runner.os }}
 
       - name: Generate rigged GLB characters
         run: |
-          npx --yes ara3d@0.9.0 export \
+          npx --yes ara3d@0.29.1 export \
             --params character-lab/hero.json \
             --params character-lab/rival.json \
-            --detail "${{ inputs.detail }}" \
+            --detail "${{ inputs.detail || 'low' }}" \
             --weapon rifle \
             --animations locomotion,shooter,jump \
             --formats glb \
             --out build/arena-characters
 
-      - name: List generated assets
+      - name: Verify generated files
         run: |
-          find build/arena-characters -type f -maxdepth 3 -printf '%p %k KB\\n'
+          find build/arena-characters -maxdepth 3 -type f -printf '%p %k KB\n'
           test "$(find build/arena-characters -type f -name '*.glb' | wc -l)" -ge 2
 
       - name: Upload character GLBs
         uses: actions/upload-artifact@v4
         with:
-          name: arena4v4-characters-${{ inputs.detail }}
+          name: arena4v4-characters-${{ inputs.detail || 'low' }}
           path: build/arena-characters/
           if-no-files-found: error
           retention-days: 14
