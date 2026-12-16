@@ -47,153 +47,106 @@ function box(x,y,z,sx,sy,sz,mat,shadow=true){
 function cylinder(x,y,z,rt,rb,h,mat,segments=12){
  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
 }
-// Ground and perimeter
-box(0,-.28,0,118,.55,118,mats.ground);
-const grid=new THREE.GridHelper(116,58,0x818b86,0x818b86);grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.12;scene.add(grid);
-box(0,5,-57,116,10,2,mats.darkConcrete);
-box(0,5,57,116,10,2,mats.darkConcrete);
-box(-57,5,0,2,10,116,mats.darkConcrete);
-box(57,5,0,2,10,116,mats.darkConcrete);
-// Industrial structures
-for(let i=0;i<8;i++){
- const x=-42+i*12;
- box(x,3,-39,10,6,8,i%2?mats.container:mats.concrete);
- for(let k=-3;k<=3;k++)box(x+k*1.35,3,-34.92,.045,5.5,.05,mats.metal,false);
- box(x,6.08,-39,10,.16,8,mats.metal,false);
-}
-for(let i=0;i<7;i++){
- const x=-39+i*13;
- box(x,2.7,40,9,5.4,7,i%2?mats.concrete:mats.container);
- for(let k=-3;k<=3;k++)box(x+k*1.25,2.7,36.42,.04,4.9,.04,mats.metal,false);
-}
-for(const x of [-48,48])for(const z of [-25,0,25]){
- box(x,5,z,5,10,5,mats.darkConcrete);
- box(x,10.1,z,6,.35,6,mats.metal);
-}
-// Cover lanes, barricades, concrete blocks
-for(const z of [-22,-7,9,24]){
- for(const x of [-32,-16,0,16,32]){
-  const h=1.1+(Math.abs(x)%3)*.16;
-  box(x,h/2,z,5.2,h,1.4,mats.concrete);
-  box(x,h+.04,z,5.3,.08,1.5,mats.yellow,false);
- }
-}
-for(const x of [-25,25])for(const z of [-32,-12,12,32]){
- box(x,1.25,z,3.5,2.5,3.5,mats.sandbag);
- for(let n=0;n<3;n++)box(x+(n-1)*.9,2.55,z,1,.25,3.6,mats.sandbag);
-}
-// Pillars and industrial light poles
-for(const x of [-42,-14,14,42]){
- for(const z of [-48,48]){
-  box(x,7,z,.65,14,.65,mats.metal);
-  box(x,14,z,2.5,.22,1.1,mats.metal);
-  const lamp=new THREE.PointLight(0xffdca4,1.3,18);lamp.position.set(x,13.5,z);scene.add(lamp);
- }
-}
-// Algerian industrial-yard set dressing: damaged vehicles, hangars and courtyard houses.
-const rustMat=new THREE.MeshStandardMaterial({color:0x55443a,metalness:.62,roughness:.82});
-const fadedBlue=new THREE.MeshStandardMaterial({color:0x394e55,metalness:.48,roughness:.68});
-const tireMat=new THREE.MeshStandardMaterial({color:0x171a1b,roughness:.98});
-const brokenGlass=new THREE.MeshStandardMaterial({color:0x26383b,metalness:.55,roughness:.22,transparent:true,opacity:.72});
-const plaster=new THREE.MeshStandardMaterial({color:0xb5a58b,roughness:1});
-const roofMat=new THREE.MeshStandardMaterial({color:0x665b50,roughness:.94});
-const trimMat=new THREE.MeshStandardMaterial({color:0x343b3b,roughness:.9});
-function detailBox(parent,x,y,z,sx,sy,sz,mat,rot=0){
- const m=new THREE.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function makeWreck(x,z,rot,variant=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
- const bodyMat=variant%2?fadedBlue:rustMat;
- const chassis=box(x,.66,z,4.8,1.05,2.15,bodyMat);chassis.rotation.y=rot;
- const lower=new THREE.Mesh(boxGeo,trimMat);lower.position.set(0,.28,0);lower.scale.set(4.55,.28,1.98);g.add(lower);
- const cabin=detailBox(g,-.18,1.34,-.05,2.25,.92,1.78,bodyMat,-.08);
- const windshield=detailBox(g,-.18,1.42,-.96,1.55,.58,.035,brokenGlass,-.08);
- windshield.rotation.z=-.12;
- detailBox(g,-.18,1.42,.86,1.45,.52,.035,brokenGlass,.05);
- for(const wx of [-1.55,1.55])for(const wz of [-1.08,1.08]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,14),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.48,wz);g.add(wheel);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.265,10),mats.metal);hub.rotation.z=Math.PI/2;hub.position.set(wx,.48,wz);g.add(hub);
- }
- // Bent bonnet, exposed bumper and a missing door make each wreck read differently.
- detailBox(g,1.72,.93,0,1.05,.16,1.92,variant%2?rustMat:bodyMat,.04);
- detailBox(g,-2.36,.42,0,.18,.2,2.25,trimMat);
- if(variant%2===0)detailBox(g,.05,.92,1.12,.9,.72,.08,rustMat,.18);
- const lampMat=new THREE.MeshStandardMaterial({color:0xb6a77e,emissive:0x302718});
- for(const side of [-1,1])detailBox(g,2.37,.79,side*.72,.06,.22,.35,lampMat);
- // A small debris patch beside the vehicle.
- for(let i=0;i<5;i++){const shard=detailBox(g,-2.6+(i%3)*.34,.08,-1.55+Math.floor(i/3)*.35,.28,.12,.22,i%2?mats.concrete:rustMat,i*.4);}
-}
-makeWreck(-27,-15,.16,0);makeWreck(27,15,Math.PI+.18,1);
-makeWreck(-27,16,-.22,2);makeWreck(27,-16,Math.PI-.12,3);
+// Arena layout based on the supplied top-down reference:
+// red spawn north, blue spawn south, central warehouse, two side courtyards,
+// diagonal raised platforms and scattered low cover.
+box(0,-.3,0,108,.6,124,mats.ground);
+const grid=new THREE.GridHelper(108,54,0x818b86,0x818b86);
+grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.09;scene.add(grid);
 
-function makeHangar(x,z,side){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const width=11,depth=13,height=6.2;
- const wallMat=new THREE.MeshStandardMaterial({color:0x747a76,roughness:.92});
- // Open end faces the combat lane; the side walls and rear wall provide real cover.
- detailBox(g,-width/2,height/2,0,.42,height,depth,wallMat);
- detailBox(g,width/2,height/2,0,.42,height,depth,wallMat);
- detailBox(g,0,height/2,-depth/2,width,height,.42,wallMat);
- detailBox(g,0,height+.18,0,width+.8,.36,depth+.8,mats.metal);
- for(let px of [-width/2,width/2])for(let pz of [-depth/2,depth/2]){
-  detailBox(g,px,height/2,pz,.28,height+.2,.28,mats.metal);
- }
- for(let i=-4;i<=4;i++)detailBox(g,i*1.15,.12,depth/2-.25,.045,.24,.035,mats.yellow);
- // Roof ribs and a corrugated front fascia.
- for(let k=-5;k<=5;k++)detailBox(g,k*.95,height+.42,0,.055,.16,depth,mats.metal);
- detailBox(g,0,height-.25,depth/2-.05,width,.35,.18,mats.darkConcrete);
- const sign=detailBox(g,0,height-.7,depth/2-.16,3.4,.55,.12,mats.container);
- detailBox(g,0,height-.7,depth/2-.24,2.9,.08,.025,mats.yellow);
+function wall(x,z,length,height=5,thickness=1.15,alongX=true,mat=mats.darkConcrete){
+ return alongX?box(x,height/2,z,length,height,thickness,mat):box(x,height/2,z,thickness,height,length,mat);
 }
-makeHangar(-40,-2,1);makeHangar(40,2,-1);
-
-function makeHouse(x,z,rot,variant=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
- const w=7.2,d=6.5,h=3.2,wall=variant?plaster:mats.concrete;
- // Four walls with a front doorway gap.
- detailBox(g,-w/2,h/2,0,.28,h,d,wall);
- detailBox(g,w/2,h/2,0,.28,h,d,wall);
- detailBox(g,0,h/2,-d/2,w,h,.28,wall);
- detailBox(g,-1.85,h/2,d/2,w/2-1.85,h,.28,wall);
- detailBox(g,2.05,h/2,d/2,w/2-1.65,h,.28,wall);
- detailBox(g,.1,2.72,d/2,.95,.95,.3,trimMat);
- // Flat concrete roof with a low parapet and rooftop access block.
- detailBox(g,0,h+.08,0,w+.45,.3,d+.45,roofMat);
- detailBox(g,0,h+.38,-d/2,w+.2,.45,.2,wall);
- detailBox(g,-w/2,h+.38,0,.2,.45,d,wall);
- detailBox(g,w/2,h+.38,0,.2,.45,d,wall);
- // Window recesses and dark shutters.
- for(const wx of [-2.1,2.1]){
-  detailBox(g,wx,1.95,d/2+.025,1.05,1.05,.08,brokenGlass);
-  detailBox(g,wx-.58,1.95,d/2+.08,.12,1.28,.12,trimMat);
-  detailBox(g,wx+.58,1.95,d/2+.08,.12,1.28,.12,trimMat);
-  detailBox(g,wx,1.95,d/2+.09,1.18,.1,.12,trimMat);
- }
- detailBox(g,-1.55,.95,d/2+.08,.95,1.9,.12,roofMat);
- // Exterior step and water tank.
- detailBox(g,.1,.12,d/2+.7,1.5,.24,.85,mats.concrete);
- const tank=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.9,12),mats.metal);tank.position.set(2.25,h+.78,-1.7);g.add(tank);
+function lowCover(x,z,sx=4,sz=1.3,h=1.15,mat=mats.concrete,rot=0){
+ const m=box(x,h/2,z,sx,h,sz,mat);m.rotation.y=rot;
+ return m;
 }
-makeHouse(-46,22,.08,0);makeHouse(46,-22,Math.PI+.08,1);
-
-// Rubble piles and climbable low concrete platforms placed beside, not across, the main lanes.
-for(const [x,z,seed] of [[-19,31,1],[19,-31,2],[-35,8,3],[35,-8,4]]){
- for(let n=0;n<7;n++){
-  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(n%3)*.13,0),n%2?mats.concrete:rustMat);
-  rock.position.set(x+Math.sin(n*2.1)*1.05,.22+(n%2)*.12,z+Math.cos(n*1.7)*.9);
-  rock.rotation.set(n*.4,n*.7,n*.3);rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
- }
- box(x,.48,z,2.5,.96,2.2,mats.concrete);
- box(x,.99,z,2.62,.08,2.32,mats.yellow,false);
+function diamondCover(x,z,size=2.3){
+ const m=box(x,.62,z,size,1.24,size,mats.concrete);m.rotation.y=Math.PI/4;
+ const cap=box(x,1.27,z,size+.12,.08,size+.12,mats.yellow,false);cap.rotation.y=Math.PI/4;
+}
+function raisedPlatform(x,z,w=10,d=9,h=1.25){
+ box(x,h/2,z,w,h,d,mats.concrete);
+ box(x,h+.045,z,w+.12,.09,d+.12,mats.yellow,false);
+ // Short, broad diagonal approach ramp; the low profile keeps it jump-accessible.
+ const ramp=new THREE.Mesh(new THREE.BoxGeometry(w*.78,.16,d*.72),mats.concrete);
+ ramp.position.set(x-(w*.72),h*.43,z+d*.55);ramp.rotation.z=-Math.atan2(h,w*.9);
+ ramp.castShadow=true;ramp.receiveShadow=true;scene.add(ramp);
 }
 
-// Painted lane markings
-const lineMat=new THREE.MeshBasicMaterial({color:0xc4a66e,transparent:true,opacity:.42});
-for(const x of [-34,-17,0,17,34]){
- const line=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,88),lineMat);line.position.set(x,.012,0);scene.add(line);
+// Outer side boundaries; the end walls are formed by the two spawn compounds.
+wall(-53,0,120,7,1.6,false);
+wall(53,0,120,7,1.6,false);
+
+// RED spawn compound — north/top. Four separated entrance gaps face the arena.
+wall(0,-59,70,5.2,1.6,true);
+wall(-35,-50,18,5.2,1.6,false);
+wall(35,-50,18,5.2,1.6,false);
+wall(-28,-41.5,14,4.8,1.3,true);
+wall(-9,-41.5,10,4.8,1.3,true);
+wall(9,-41.5,10,4.8,1.3,true);
+wall(28,-41.5,14,4.8,1.3,true);
+
+// BLUE spawn compound — south/bottom, mirrored.
+wall(0,59,70,5.2,1.6,true);
+wall(-35,50,18,5.2,1.6,false);
+wall(35,50,18,5.2,1.6,false);
+wall(-28,41.5,14,4.8,1.3,true);
+wall(-9,41.5,10,4.8,1.3,true);
+wall(9,41.5,10,4.8,1.3,true);
+wall(28,41.5,14,4.8,1.3,true);
+
+// Central warehouse footprint: deliberately broken walls leave several entries.
+wall(-14,0,22,4.3,1.2,false);
+wall(14,0,22,4.3,1.2,false);
+wall(-7,-11,14,4.3,1.2,true);
+wall(8,-11,12,4.3,1.2,true);
+wall(-8,11,12,4.3,1.2,true);
+wall(8,11,12,4.3,1.2,true);
+// Interior warehouse barriers and a central circular drum.
+lowCover(-7,-3,5,1.15,1.05);
+lowCover(7,3,5,1.15,1.05);
+lowCover(0,-6,4.4,1.1,1.05,mats.sandbag);
+lowCover(0,6,4.4,1.1,1.05,mats.sandbag);
+cylinder(0,.72,0,.95,.95,1.44,mats.metal,16);
+cylinder(0,1.47,0,.68,.68,.1,mats.yellow,16);
+
+// WEST and EAST courtyards, each with an opening toward the middle lanes.
+wall(-39,0,13,4.2,1.15,false);
+wall(-39,-10,13,4.2,1.15,true);
+wall(-39,10,13,4.2,1.15,true);
+wall(39,0,13,4.2,1.15,false);
+wall(39,-10,13,4.2,1.15,true);
+wall(39,10,13,4.2,1.15,true);
+lowCover(-39,0,4.2,1.2,1.05,mats.sandbag);
+lowCover(39,0,4.2,1.2,1.05,mats.sandbag);
+
+// Two diagonal raised positions, upper-right and lower-left, as in the sketch.
+raisedPlatform(35,-29,10,9,1.25);
+raisedPlatform(-35,29,10,9,1.25);
+wall(35,-34,10,2.6,.7,false,mats.concrete);
+wall(-35,34,10,2.6,.7,false,mats.concrete);
+
+// Scattered diamond-shaped concrete obstacles and lower-lane barricades.
+diamondCover(-22,-18,2.4);
+diamondCover(22,-18,2.4);
+diamondCover(-22,18,2.4);
+diamondCover(22,18,2.4);
+lowCover(-8,25,7,1.25,1.05);
+lowCover(8,25,7,1.25,1.05);
+lowCover(0,31,5.5,1.2,.95,mats.sandbag);
+lowCover(-27,-29,5,1.25,1.0);
+lowCover(27,29,5,1.25,1.0);
+
+// Small industrial details around the perimeter without cluttering the combat lanes.
+for(const x of [-47,47])for(const z of [-34,34]){
+ box(x,2.1,z,2.4,4.2,2.4,mats.darkConcrete);
+ box(x,4.28,z,2.8,.18,2.8,mats.metal,false);
 }
-for(const z of [-48,48]){
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(104,.015,.18),lineMat);stripe.position.set(0,.018,z);scene.add(stripe);
+const lineMat=new THREE.MeshBasicMaterial({color:0xc4a66e,transparent:true,opacity:.28});
+for(const x of [-46,-18,18,46]){
+ const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,76),lineMat);
+ line.position.set(x,.012,0);scene.add(line);
 }
 // Weapon view model — compact, detailed rifle silhouette
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.34,-.31,-.62);weapon.rotation.set(-.025,-.035,0);
