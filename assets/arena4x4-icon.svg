@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff1df"/><stop offset=".48" stop-color="#9da4aa"/><stop offset="1" stop-color="#30363d"/></linearGradient>
+ <linearGradient id="blood" x2="0" y2="1"><stop stop-color="#ff4545"/><stop offset="1" stop-color="#710000"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<!-- faint fennec silhouette, 60% opacity -->
+<g opacity=".60" fill="#d6a06d" stroke="#5b2419" stroke-width="8" stroke-linejoin="round">
+ <path d="M104 206 65 28 202 119 256 103 310 119 447 28 408 206 397 323 Q256 450 115 323Z"/>
+ <path d="M114 208 96 72 194 148 210 257Z" fill="#f1d2ad" stroke="none"/>
+ <path d="M398 208 416 72 318 148 302 257Z" fill="#f1d2ad" stroke="none"/>
+ <path d="M152 253 Q185 190 230 241 L256 278 282 241 Q327 190 360 253 L344 321 Q256 389 168 321Z" fill="#b8794b"/>
+ <path d="M214 266 Q232 250 246 268 M266 268 Q280 250 298 266" fill="none" stroke="#241b19" stroke-width="12"/>
+ <path d="M241 315 Q256 300 271 315 Q256 338 241 315" fill="#1b1514" stroke="none"/>
+</g>
+<!-- crossed AK-style rifle silhouettes -->
+<g fill="#252a30" stroke="#aeb4b9" stroke-width="7" stroke-linejoin="round">
+ <g transform="rotate(-42 256 265)">
+  <path d="M234 54h44v170h-44z M222 202h68v38h-68z M238 230h38v150h-38z M230 355h54v24h-54z M242 379h30v72h-30z"/>
+  <path d="M234 145h44v26h-44z M234 190h44v18h-44z" fill="#87532d" stroke="#4b2d1c"/>
+  <path d="M248 450h18v36h-18z"/>
+ </g>
+ <g transform="rotate(42 256 265)">
+  <path d="M234 54h44v170h-44z M222 202h68v38h-68z M238 230h38v150h-38z M230 355h54v24h-54z M242 379h30v72h-30z"/>
+  <path d="M234 145h44v26h-44z M234 190h44v18h-44z" fill="#87532d" stroke="#4b2d1c"/>
+  <path d="M248 450h18v36h-18z"/>
+ </g>
+</g>
+<!-- 4X4 lettering -->
+<g font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="150" text-anchor="middle" paint-order="stroke" stroke="#310000" stroke-width="14">
+ <text x="153" y="390" fill="url(#steel)">4</text><text x="359" y="390" fill="url(#steel)">4</text>
+</g>
+<path d="M93 405q8 18 0 34t5 28q13 4 12-15l2-30 9 18q10 17 16-2l-4-31 13 16q13 13 17-5l-7-27M367 406q8 18 0 34t5 28q13 4 12-15l2-30 9 18q10 17 16-2l-4-31 13 16q13 13 17-5l-7-27" fill="url(#blood)" stroke="#5e0000" stroke-width="5"/>
+<text x="256" y="477" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-size="44" font-weight="900" fill="#e9e9e9" stroke="#550000" stroke-width="5" paint-order="stroke">ARENA</text>
+</svg>
