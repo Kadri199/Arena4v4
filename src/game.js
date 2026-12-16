@@ -115,7 +115,7 @@ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.35,12),gunMat)
 const sight=gunBox(weapon,0,.14,-.12,.07,.09,.12,polymer);
 gunBox(weapon,0,.195,-.12,.025,.018,.07,edgeMat);
 const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,.02,-.78);weapon.add(muzzleFlash);
-const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
+const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);\n\n// Hand-held grenade, red ballistic preview lane and thrown grenade projectiles.\nconst heldGrenade=new THREE.Group();heldGrenade.position.set(.30,-.27,-.48);heldGrenade.rotation.set(.2,.1,-.25);camera.add(heldGrenade);\nconst grenadeShell=new THREE.Mesh(new THREE.SphereGeometry(.125,14,12),new THREE.MeshStandardMaterial({color:0x536044,roughness:.82,metalness:.12}));heldGrenade.add(grenadeShell);\nconst grenadeBand=new THREE.Mesh(new THREE.TorusGeometry(.128,.018,6,16),new THREE.MeshStandardMaterial({color:0x9a9d7a,metalness:.65,roughness:.4}));grenadeBand.rotation.x=Math.PI/2;heldGrenade.add(grenadeBand);\nconst grenadePin=new THREE.Mesh(new THREE.TorusGeometry(.045,.009,5,12),edgeMat);grenadePin.position.set(.1,.07,.02);heldGrenade.add(grenadePin);heldGrenade.visible=false;\nlet grenadeHeld=false,grenadeCount=3,trajectoryLine=null;const thrownGrenades=[],explosions=[];\nconst trajectoryMaterial=new THREE.MeshBasicMaterial({color:0xff3434,transparent:true,opacity:.88});
 
 // Target figures: grounded tactical silhouettes, neutral armor materials
 const targets=[];
@@ -244,7 +244,7 @@ function voiceCallout(message){
  if(!('speechSynthesis'in window))return;
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='en-US';u.rate=1.08;u.pitch=.88;u.volume=.65;speechSynthesis.speak(u)}catch(e){}
 }
-function shoot(){
+function updateGrenadeTrajectory(){\n if(!grenadeHeld)return;\n const dir=new THREE.Vector3();camera.getWorldDirection(dir);\n const start=camera.position.clone().addScaledVector(dir,.58);start.y-=.22;\n const velocity=dir.multiplyScalar(16);velocity.y+=4.2;\n const points=[];\n for(let i=0;i<=30;i++){const t=i*.065;const p=start.clone().addScaledVector(velocity,t);p.y-=4.9*t*t;points.push(p);if(p.y<.18)break;}\n if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();}\n if(points.length>1){const curve=new THREE.CatmullRomCurve3(points);trajectoryLine=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*3),.075,7,false),trajectoryMaterial);scene.add(trajectoryLine);}\n}\nfunction releaseGrenade(){\n if(!grenadeHeld)return;grenadeHeld=false;heldGrenade.visible=false;weapon.visible=true;\n if(trajectoryLine){scene.remove(trajectoryLine);trajectoryLine.geometry.dispose();trajectoryLine=null;}\n if(grenadeCount<=0){showToast('NO GRENADES LEFT');return;}\n const dir=new THREE.Vector3();camera.getWorldDirection(dir);\n const start=camera.position.clone().addScaledVector(dir,.58);start.y-=.22;\n const velocity=dir.multiplyScalar(16);velocity.y+=4.2;\n const projectile=new THREE.Group();\n const shell=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshStandardMaterial({color:0x526044,roughness:.8,metalness:.15}));projectile.add(shell);\n const band=new THREE.Mesh(new THREE.TorusGeometry(.142,.018,6,14),new THREE.MeshStandardMaterial({color:0xb4ad83,metalness:.5,roughness:.45}));band.rotation.x=Math.PI/2;projectile.add(band);projectile.position.copy(start);scene.add(projectile);\n thrownGrenades.push({mesh:projectile,velocity,age:0});grenadeCount--;showToast('GRENADE OUT · '+grenadeCount+' LEFT);\n}\nfunction detonateGrenade(g){\n const pos=g.mesh.position.clone();scene.remove(g.mesh);\n const blast=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:0xff9a45,transparent:true,opacity:.72,depthWrite:false}));blast.position.copy(pos);blast.scale.setScalar(.25);scene.add(blast);\n const light=new THREE.PointLight(0xff6b2e,5,15);light.position.copy(pos);scene.add(light);explosions.push({mesh:blast,light,age:0});\n for(const t of targets){if(!t.alive||t.team!=='red')continue;const d=t.group.position.distanceTo(pos);if(d>7)continue;t.health-=Math.round(145*(1-d/7));t.coverUntil=performance.now()+1800;t.coverPoint=null;t.coverThreat=pos.clone();if(t.health<=0){t.alive=false;t.group.visible=false;t.respawn=performance.now()+700;score++;document.querySelector('.blue-score').textContent=score;if(score>=30)endMatch();}}\n sound('death');showToast('GRENADE DETONATED');\n}\nfunction updateGrenades(dt){\n if(grenadeHeld)updateGrenadeTrajectory();\n for(let i=thrownGrenades.length-1;i>=0;i--){const g=thrownGrenades[i];g.age+=dt;g.velocity.y-=9.8*dt;g.mesh.position.addScaledVector(g.velocity,dt);g.mesh.rotation.x+=dt*7;g.mesh.rotation.z+=dt*5;if(g.mesh.position.y<=.22||g.age>=2.25){detonateGrenade(g);thrownGrenades.splice(i,1);}}\n for(let i=explosions.length-1;i>=0;i--){const e=explosions[i];e.age+=dt;const k=Math.min(1,e.age/.48);e.mesh.scale.setScalar(.25+k*5.5);e.material.opacity=.72*(1-k);e.light.intensity=5*(1-k);if(k>=1){scene.remove(e.mesh,e.light);e.mesh.geometry.dispose();e.mesh.material.dispose();explosions.splice(i,1);}}\n}\nfunction shoot(){
  const now=performance.now();if(now-lastShot<105||reloading||ammo<=0)return;
  sound('shot');
  for(const bot of targets){if(bot.alive&&bot.team==='red'){const dx=bot.group.position.x-camera.position.x,dz=bot.group.position.z-camera.position.z,dist=Math.hypot(dx,dz);const aimX=-Math.sin(yaw),aimZ=-Math.cos(yaw);if(dist<30&&(dx*aimX+dz*aimZ)/Math.max(dist,.01)>.55){bot.evadeUntil=now+700;bot.coverUntil=now+1700;bot.coverPoint=null;bot.evadeSide=Math.random()<.5?-1:1;}}}
@@ -275,8 +275,8 @@ $('deploy').addEventListener('click',startGame);$('resume').addEventListener('cl
 $('exit').addEventListener('click',()=>{running=false;paused=false;$('pause').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 $('match-menu').addEventListener('click',()=>{$('match-end').classList.add('hidden');$('menu').classList.remove('hidden');document.exitPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&running&&!isTouch&&!paused)pauseGame()});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyC')isCrouching=true;if(e.code==='Escape'&&running&&!paused)pauseGame()});
-document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyC')isCrouching=false});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyG'&&!e.repeat&&running&&!paused&&grenadeCount>0){grenadeHeld=true;weapon.visible=false;heldGrenade.visible=true;updateGrenadeTrajectory();showToast('AIM GRENADE · RELEASE G TO THROW')}if(e.code==='KeyR')reload();if(e.code==='KeyC')isCrouching=true;if(e.code==='Escape'&&running&&!paused)pauseGame()});
+document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyG')releaseGrenade();if(e.code==='KeyC')isCrouching=false});
 
 document.addEventListener('mousedown',e=>{if(running&&!paused&&e.button===0){if(!isTouch&&document.pointerLockElement!==renderer.domElement){renderer.domElement.requestPointerLock?.();return}fireHeld=true;shoot()}});
 document.addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false});
@@ -392,7 +392,7 @@ function update(dt){
   if(!playerGrounded)camera.position.y=Math.max(.72,camera.position.y);
   
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-  if(fireHeld)shoot();
+  if(fireHeld)shoot();\n  updateGrenades(dt);
   for(const t of targets){
    if(!t.alive&&performance.now()>t.respawn)respawnBot(t,performance.now())
    if(!t.alive)continue;
@@ -490,7 +490,7 @@ function update(dt){
     const enemyLaneZ=t.team==='blue'?-8:8,seekX=t.baseX*.34,seekZ=enemyLaneZ;
     const seekDX=seekX-t.group.position.x,seekDZ=seekZ-t.group.position.z,seekDist=Math.hypot(seekDX,seekDZ);
     t.group.rotation.y=Math.atan2(-seekDX,-seekDZ);
-    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,4.0,dt);t.group.rotation.y=t.navHeading??t.group.rotation.y;setBotAnimation(t,'run');}
+    if(seekDist>1.4){moveBotToward(t,seekX,seekZ,4.0,dt);setBotAnimation(t,'run');}
     else {t.isMoving=false;setBotAnimation(t,'idle');}
    }
    if(t.mixer){t.mixer.update(dt);if(t.model){t.model.position.x=t.modelRootX;t.model.position.z=t.modelRootZ;}}
@@ -500,7 +500,7 @@ function update(dt){
  }
  recoil=THREE.MathUtils.lerp(recoil,0,Math.min(1,dt*11));
  weapon.position.y=-.31-recoil*.4;weapon.position.z=-.62+recoil;
- weapon.rotation.x=-.025+recoil*.8;
+ weapon.rotation.x=-.025+recoil*.8;\n if(grenadeHeld){heldGrenade.rotation.z=-.25+Math.sin(clock.elapsedTime*3)*.025;}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
 animate();
