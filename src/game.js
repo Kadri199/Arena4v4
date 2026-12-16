@@ -588,9 +588,9 @@ function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
  if(distance<.22){t.isMoving=false;return false;}
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
- for(let i=-8;i<=8;i++){
-  const angle=desired+i*(Math.PI/16),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
-  for(let probe=.18;probe<=1.8;probe+=.18)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
+ for(let i=-16;i<=16;i++){
+  const angle=desired+i*(Math.PI/32),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
+  for(let probe=.2;probe<=3.6;probe+=.2)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
   if(!clear)continue;
   const travel=Math.min(speed*dt,distance),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
@@ -701,12 +701,9 @@ function update(dt){
     t.nextSense=performance.now()+85;
     t.sightTarget=null;t.sightPlayer=false;
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
-    let nearest=Infinity;
+    let nearest=Infinity,nearestBlocked=null,nearestBlockedDistance=Infinity,blockedPlayer=false;
     const canSee=(point,distance)=>{
      if(distance>32)return false;
-     const toward=point.clone().sub(eye);toward.y=0;
-     if(toward.lengthSq()<.001)return true;
-     toward.normalize();
      const rayDir=point.clone().sub(eye).normalize();
      sightRaycaster.set(eye,rayDir);sightRaycaster.far=distance-.35;
      return sightRaycaster.intersectObjects(arenaCollisionObjects,false).length===0;
@@ -714,13 +711,21 @@ function update(dt){
     if(t.team==='red'&&!playerRespawning){
      const playerPoint=new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z);
      const pd=eye.distanceTo(playerPoint);
-     if(pd<nearest&&canSee(playerPoint,pd)){nearest=pd;t.sightPlayer=true}
+     if(pd<nearest&&canSee(playerPoint,pd)){nearest=pd;t.sightPlayer=true;t.targetVisible=true;}
+     else if(pd<nearestBlockedDistance&&pd<32){nearestBlockedDistance=pd;nearestBlocked=null;blockedPlayer=true;}
     }
     for(const other of targets){
      if(!other.alive||other.team===t.team)continue;
      const point=new THREE.Vector3(other.group.position.x,1.48,other.group.position.z);
      const d=eye.distanceTo(point);
-     if(d<nearest&&canSee(point,d)){nearest=d;t.sightTarget=other;t.sightPlayer=false}
+     if(d<nearest&&canSee(point,d)){nearest=d;t.sightTarget=other;t.sightPlayer=false;t.targetVisible=true;}
+     else if(d<nearestBlockedDistance&&d<32){nearestBlockedDistance=d;nearestBlocked=other;blockedPlayer=false;}
+    }
+    // Pursue opponents behind cover; weapons remain line-of-sight gated.
+    if(!t.sightTarget&&!t.sightPlayer&&nearestBlockedDistance<Infinity){
+     if(blockedPlayer){t.sightPlayer=true;t.sightTarget=null;}
+     else {t.sightTarget=nearestBlocked;t.sightPlayer=false;}
+     t.targetVisible=false;
     }
    }
    const victim=t.sightTarget;
@@ -741,7 +746,7 @@ function update(dt){
    if(victim||isPlayer){
     const vx=(isPlayer?camera.position.x:victim.group.position.x)-t.group.position.x;
     const vz=(isPlayer?camera.position.z:victim.group.position.z)-t.group.position.z;
-    const inv=1/Math.max(victimDistance,.001),approach=victimDistance>17?1:victimDistance<10?-.35:0;
+    const inv=1/Math.max(victimDistance,.001),approach=!t.targetVisible||victimDistance>7?1:victimDistance<5?-.2:0;
     const dodging=performance.now()<t.evadeUntil;
     const now=performance.now();
     if((victim||isPlayer)&&victimDistance>4&&victimDistance<11){const grenadeTarget=isPlayer?camera.position:victim.group.position;if(shouldBotThrowGrenade(t,grenadeTarget,isPlayer))launchBotGrenade(t,grenadeTarget);}
@@ -773,7 +778,7 @@ function update(dt){
      if(t.isMoving){setBotAnimation(t,t.isSliding?'run':dodging?'run':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);t.isCrouching=false;setBotAnimation(t,firingBurst?'fire':'idle');}
     }
-    if(victimDistance<25&&firingBurst&&performance.now()>t.fireAt&&t.ammo>0){
+    if(t.targetVisible&&victimDistance<25&&firingBurst&&performance.now()>t.fireAt&&t.ammo>0){
      t.fireAt=performance.now()+300+Math.random()*180;sound('botShot');t.ammo=Math.max(0,(t.ammo||30)-1);if(t.ammo===0){t.ammo=30;t.reserve=Math.max(0,(t.reserve||60)-30);}
      if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=3.8;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},105)}
      const shotPoint=isPlayer?new THREE.Vector3(camera.position.x,camera.position.y,camera.position.z):victim?new THREE.Vector3(victim.group.position.x,1.25,victim.group.position.z):null;if(shotPoint)spawnBotTracer(t,shotPoint);
