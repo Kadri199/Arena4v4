@@ -160,7 +160,7 @@ async function loadTeamCharacter(team){
   for(const t of targets.filter(x=>x.team===team)){
    const model=cloneSkinned(gltf.scene);model.scale.setScalar(scale);
    // The blue and red GLBs have opposite authored forward axes. Normalize each independently.
-   model.rotation.y=team==='blue'?0:Math.PI;
+   model.rotation.y=Math.PI;
    const b=new THREE.Box3().setFromObject(model),center=b.getCenter(new THREE.Vector3());
    model.position.set(-center.x,-b.min.y,-center.z);
    model.updateMatrixWorld(true);
@@ -170,7 +170,7 @@ async function loadTeamCharacter(team){
    while(t.group.children.length)t.group.remove(t.group.children[0]);
    t.group.add(model);
    // Reattach the rifle after replacing the fallback mesh with the GLB character.
-   if(t.botRifle){t.botRifle.position.set(.13,1.12,-.32);t.botRifle.rotation.set(-.12,0,0);t.group.add(t.botRifle);}
+   if(t.botRifle){t.botRifle.position.set(.13,1.12,team==='blue'?.32:-.32);t.botRifle.rotation.set(-.12,team==='blue'?Math.PI:0,0);t.group.add(t.botRifle);}
    const bodyHit=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
