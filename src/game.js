@@ -81,9 +81,14 @@ function addJumpPlatform(x,z,width,depth,sourceHeight,mat=machineMat){
  jumpSurfaces.push({x:x*.5,z:z*.5,halfX:width*.25,halfZ:depth*.25,top:h});
  return m;
 }
-function jumpSurfaceAt(x,z,minHeight=-Infinity){
+function jumpSurfaceAt(x,z,feetY){
  let top=-Infinity;
- for(const p of jumpSurfaces)if(p.top>=minHeight&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
+ for(const p of jumpSurfaces)if(Math.abs(p.top-feetY)<.22&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
+ return top;
+}
+function landingSurfaceAt(x,z,fromFeet,toFeet){
+ let top=-Infinity;
+ for(const p of jumpSurfaces)if(p.top<=fromFeet+.12&&p.top>=toFeet&&Math.abs(x-p.x)<=p.halfX&&Math.abs(z-p.z)<=p.halfZ)top=Math.max(top,p.top);
  return top;
 }
 // Map footprint is exactly half the original full-size layout.
@@ -604,7 +609,7 @@ function update(dt){
   const eyeOffset=isSliding ? .78 : (isCrouching ? 1.08 : 1.72);
   const rampHeight=groundHeightAt(camera.position.x,camera.position.z);
   if(playerGrounded){
-   const standingSurface=jumpSurfaceAt(camera.position.x,camera.position.z);
+   const standingSurface=jumpSurfaceAt(camera.position.x,camera.position.z,camera.position.y-(isCrouching?1.08:1.72));
    playerPlatformHeight=standingSurface>=0?standingSurface:0;
   }
   const supportHeight=Math.max(rampHeight,playerPlatformHeight);
@@ -613,7 +618,7 @@ function update(dt){
   playerVerticalVelocity-=19*dt;camera.position.y+=playerVerticalVelocity*dt;
   let landingHeight=rampHeight;
   if(playerVerticalVelocity<=0){
-   const platformTop=jumpSurfaceAt(camera.position.x,camera.position.z,previousFeet-.12);
+   const platformTop=landingSurfaceAt(camera.position.x,camera.position.z,previousFeet,camera.position.y-eyeOffset);
    const currentFeet=camera.position.y-eyeOffset;
    if(platformTop>=0&&currentFeet<=platformTop&&previousFeet>=platformTop-.12)landingHeight=Math.max(landingHeight,platformTop);
   }
