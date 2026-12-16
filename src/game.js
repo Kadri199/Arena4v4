@@ -526,14 +526,19 @@ function findCoverPoint(bot,enemyPoint){
  return best;
 }
 
-function botCanOccupy(x,z){
- const radius=.58;
+function collidesWithArena(x,z,radius=.45){
  for(const solid of arenaCollisionObjects){
   const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
-  if(maxY<.15||minY>1.85)continue;
-  if(Math.abs(x-solid.position.x)<solid.scale.x/2+radius&&Math.abs(z-solid.position.z)<solid.scale.z/2+radius)return false;
+  if(maxY<.05||minY>1.85)continue;
+  const dx=x-solid.position.x,dz=z-solid.position.z,angle=-(solid.rotation?.y||0);
+  const c=Math.cos(angle),sn=Math.sin(angle);
+  const localX=dx*c-dz*sn,localZ=dx*sn+dz*c;
+  if(Math.abs(localX)<solid.scale.x/2+radius&&Math.abs(localZ)<solid.scale.z/2+radius)return true;
  }
- return x>-26&&x<26&&z>-30&&z<30;
+ return false;
+}
+function botCanOccupy(x,z){
+ return !collidesWithArena(x,z,.58)&&x>-26&&x<26&&z>-30&&z<30;
 }
 function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
@@ -573,15 +578,7 @@ function update(dt){
   move.set(direction.x,0,direction.z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
   const step=(isSliding?slideDirection.clone():move.clone()).multiplyScalar(speed*dt);
   const radius=.43;
-  const canOccupy=(x,z)=>{
-   for(const solid of arenaCollisionObjects){
-    const minY=solid.position.y-solid.scale.y/2,maxY=solid.position.y+solid.scale.y/2;
-    if(maxY<.05||minY>1.85)continue;
-    const halfX=solid.scale.x/2+radius,halfZ=solid.scale.z/2+radius;
-    if(Math.abs(x-solid.position.x)<halfX&&Math.abs(z-solid.position.z)<halfZ)return false;
-   }
-   return true;
-  };
+  const canOccupy=(x,z)=>!collidesWithArena(x,z,radius);
   const nextX=THREE.MathUtils.clamp(camera.position.x+step.x,-25.5,25.5);
   const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-29.5,29.5);
   if(canOccupy(nextX,camera.position.z))camera.position.x=nextX;
