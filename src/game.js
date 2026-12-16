@@ -126,9 +126,9 @@ const characterClips={blue:[],red:[]};
 function chooseClip(clips,pattern,fallback=null){return clips.find(c=>pattern.test(c.name||''))||fallback}
 function setBotAnimation(t,kind){
  if(!t.mixer||!t.characterClips?.length)return;
- const patterns={idle:/idle|stand|breath/i,walk:/walk/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i};
+ const patterns={idle:/idle|stand|breath/i,walk:/walk/i,crouchWalk:/(crouch|crouched|low)[ _-]*(walk|move)|(walk|move)[ _-]*(crouch|crouched|low)/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i};
  let clip=chooseClip(t.characterClips,patterns[kind]||/idle/i);
- if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
+ if(!clip&&kind==='crouchWalk')clip=chooseClip(t.characterClips,/walk/i);\n if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
  if(t.activeClip===clip)return;
  if(t.activeAction)t.activeAction.fadeOut(.12);
  t.activeAction=t.mixer.clipAction(clip);t.activeAction.reset().fadeIn(.12).play();
@@ -349,7 +349,7 @@ function moveBotToward(t,gx,gz,speed,dt){
  t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
 }
 function respawnBot(t,now){
- t.health=100;t.alive=true;t.group.visible=true;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
+ t.health=100;t.alive=true;t.group.visible=true;t.isCrouching=false;t.group.position.set(t.baseX,0,t.baseZ);t.isMoving=false;t.nextBurstAt=now+450+Math.random()*500;t.burstUntil=0;
  t.group.rotation.y=t.team==='blue'?0:Math.PI;t.sightTarget=null;t.sightPlayer=false;t.nextSense=0;
  t.coverUntil=0;t.coverPoint=null;t.coverThreat=null;t.inCover=false;t.evadeUntil=0;
  t.fireAt=now+350+Math.random()*350;t.navHeading=t.team==='blue'?0:Math.PI;t.navBlockedSince=0;
@@ -428,12 +428,12 @@ function update(dt){
     if(!t.coverPoint&&enemyPoint)t.coverPoint=findCoverPoint(t,enemyPoint);
     if(t.coverPoint){
      const dx=t.coverPoint.x-t.group.position.x,dz=t.coverPoint.z-t.group.position.z,d=Math.hypot(dx,dz);
-     if(d>.65){t.inCover=false;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,3.4,dt);setBotAnimation(t,'run')}
-     else {t.inCover=true;t.isMoving=false;if(enemyPoint)t.group.rotation.y=Math.atan2(-(enemyPoint.x-t.group.position.x),-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
+     if(d>.65){t.inCover=false;t.isCrouching=true;moveBotToward(t,t.coverPoint.x,t.coverPoint.z,2.05,dt);setBotAnimation(t,'crouchWalk')}
+     else {t.inCover=true;t.isMoving=false;t.isCrouching=true;if(enemyPoint)t.group.rotation.y=Math.atan2(-(enemyPoint.x-t.group.position.x),-(enemyPoint.z-t.group.position.z));setBotAnimation(t,'crouch')}
      
      if(d>.65){if(t.mixer)t.mixer.update(dt);continue;}
     }
-   }else {t.coverPoint=null;t.coverThreat=null;t.inCover=false}
+   }else {t.coverPoint=null;t.coverThreat=null;t.inCover=false;t.isCrouching=false}
    const victimDistance=victim?Math.hypot(victim.group.position.x-t.group.position.x,victim.group.position.z-t.group.position.z):isPlayer?Math.hypot(camera.position.x-t.group.position.x,camera.position.z-t.group.position.z):Infinity;
    if(victim||isPlayer){
     const vx=(isPlayer?camera.position.x:victim.group.position.x)-t.group.position.x;
@@ -454,7 +454,7 @@ function update(dt){
        moveBotToward(t,t.group.position.x+sx*3,t.group.position.z+sz*3,dodging?3.6:1.8,dt);
       }
      }
-     if(t.isMoving){setBotAnimation(t,dodging?'run':approach<0?'crouch':'run');}
+     if(t.isMoving){setBotAnimation(t,t.isCrouching?'crouchWalk':dodging?'run':approach<0?'crouchWalk':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);setBotAnimation(t,firingBurst?'fire':'crouch');}
     }
     if(victimDistance<34&&firingBurst&&performance.now()>t.fireAt){
