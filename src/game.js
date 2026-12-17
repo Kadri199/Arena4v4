@@ -790,7 +790,7 @@ function update(dt){
    // Combat priority: acquire the nearest enemy in a full scan, provided hard cover does not block line of sight.
    if(performance.now()>=t.nextSense){
     t.nextSense=performance.now()+150;
-    t.sightTarget=null;t.sightPlayer=false;
+    t.sightTarget=null;t.sightPlayer=false;t.targetVisible=false;
     const eye=new THREE.Vector3(t.group.position.x,1.58,t.group.position.z);
     let nearest=Infinity,nearestBlocked=null,nearestBlockedDistance=Infinity,blockedPlayer=false;
     const canSee=(point,distance)=>{
