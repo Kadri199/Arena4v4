@@ -871,7 +871,7 @@ function update(dt){
     }
     if(victim&&t.targetVisible){t.lastEnemyPosition=victim.group.position.clone();t.lastEnemySeen=now;}
     else if(isPlayer&&t.targetVisible){t.lastEnemyPosition=camera.position.clone();t.lastEnemySeen=now;}
-    if(t.fireOverlay){if(firingBurst&&t.targetVisible){if(!t.fireOverlay.isRunning())t.fireOverlay.reset().play();t.fireOverlay.setEffectiveWeight(.82);}else if(t.fireOverlay.isRunning())t.fireOverlay.fadeOut(.14);}
+    if(t.fireOverlay){const firingPose=!!(firingBurst&&t.targetVisible);if(firingPose&&!t.fireOverlayActive){t.fireOverlay.reset().play();t.fireOverlayActive=true;}else if(!firingPose&&t.fireOverlayActive){t.fireOverlay.fadeOut(.14);t.fireOverlayActive=false;}if(firingPose)t.fireOverlay.setEffectiveWeight(.82);}
     if(t.targetVisible&&victimDistance<25&&firingBurst&&performance.now()>t.fireAt&&t.ammo>0){
      t.fireAt=performance.now()+300+Math.random()*180;sound('botShot');t.ammo=Math.max(0,(t.ammo||30)-1);if(t.ammo===0){t.ammo=30;t.reserve=Math.max(0,(t.reserve||60)-30);}
      if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=3.8;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},105)}
