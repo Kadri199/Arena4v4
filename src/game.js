@@ -239,7 +239,7 @@ function makeUpperBodyFireAction(t){
 }
 function setBotAnimation(t,kind){
  if(!t.mixer||!t.characterClips?.length)return;
- const patterns={idle:/idle|stand|breath/i,walk:/walk/i,crouchWalk:/(crouch|crouched|low)[ _-]*(walk|move)|(walk|move)[ _-]*(crouch|crouched|low)/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i};
+ const patterns={idle:/idle|stand|breath/i,walk:/walk/i,crouchWalk:/(crouch|crouched|low)[ _-]*(walk|move)|(walk|move)[ _-]*(crouch|crouched|low)/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i,slide:/slide|sliding/i};
  let clip=chooseClip(t.characterClips,patterns[kind]||/idle/i);
  if(!clip&&kind==='crouchWalk')clip=chooseClip(t.characterClips,/walk/i);
  if(!clip)clip=chooseClip(t.characterClips,/idle|stand/i)||t.characterClips[0];
@@ -866,7 +866,7 @@ function update(dt){
       t.group.rotation.y=Math.atan2(-vx,-vz);
       
      }
-     if(t.isMoving){t.isCrouching=false;setBotAnimation(t,t.isJumping?'jump':'run');}
+     if(t.isMoving){t.isCrouching=false;setBotAnimation(t,t.isJumping?'jump':t.isSliding?'slide':'run');}
      else {t.group.rotation.y=Math.atan2(-vx,-vz);t.isCrouching=false;setBotAnimation(t,t.isJumping?'jump':firingBurst?'fire':'idle');}
     }
     if(victim&&t.targetVisible){t.lastEnemyPosition=victim.group.position.clone();t.lastEnemySeen=now;}
