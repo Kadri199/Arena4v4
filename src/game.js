@@ -609,9 +609,9 @@ function moveBotToward(t,gx,gz,speed,dt){
  if(distance<.22){t.isMoving=false;return false;}
  const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
  // Do not demand a long clear corridor: narrow doorways and cover gaps must remain traversable.
- for(let i=-9;i<=9;i++){
-  const angle=desired+i*(Math.PI/48),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
-  for(let probe=.2;probe<=1.35;probe+=.15)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
+ for(let i=-15;i<=15;i++){
+  const angle=desired+i*(Math.PI/36),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
+  for(let probe=.18;probe<=1.05;probe+=.14)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
   if(!clear)continue;
   const travel=Math.min(speed*dt,distance,.5),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
@@ -798,8 +798,8 @@ function update(dt){
     if(now>=t.nextBurstAt){t.burstUntil=now+1050;t.nextBurstAt=now+1250+Math.random()*450;}
     const firingBurst=now<t.burstUntil;
     const strafe=(dodging?t.evadeSide*1.25:Math.sin(clock.elapsedTime*1.25+t.phase)*.28);
-    if(victimDistance<30){
-     if(!t.inCover&&!firingBurst){
+    if(Number.isFinite(victimDistance)){
+     if(!t.inCover){
       if(approach>0){
        const targetX=isPlayer?camera.position.x:victim.group.position.x,targetZ=isPlayer?camera.position.z:victim.group.position.z;
        const flank=chooseFlankPoint(t,targetX,targetZ,now);
