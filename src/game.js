@@ -220,6 +220,23 @@ const characterLoader=new GLTFLoader();
 const characterTemplates={blue:null,red:null};
 const characterClips={blue:[],red:[]};
 function chooseClip(clips,pattern,fallback=null){return clips.find(c=>pattern.test(c.name||''))||fallback}
+function attachBotRifle(model){
+ let hand=null;model.traverse(o=>{if(!hand&&o.isBone&&/(right|r)[ _.-]*(hand|wrist)|hand[ _.-]*r/i.test(o.name||''))hand=o;});
+ if(!hand)return null;
+ const rifle=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x20282d,metalness:.78,roughness:.38}),poly=new THREE.MeshStandardMaterial({color:0x303a3e,roughness:.78});
+ const part=(x,y,z,sx,sy,sz,mat)=>{const m=new THREE.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;rifle.add(m);};
+ part(0,0,0,.10,.12,.48,metal);part(0,-.09,.10,.075,.16,.13,poly);part(0,.07,-.04,.075,.035,.34,metal);part(0,-.07,-.12,.055,.12,.10,metal);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.32,8),metal);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.01,-.37);rifle.add(barrel);
+ rifle.position.set(0,.015,-.10);rifle.rotation.set(-.12,0,0);rifle.scale.setScalar(.72);hand.add(rifle);return rifle;
+}
+function makeUpperBodyFireAction(t){
+ const source=chooseClip(t.characterClips,/fire|shoot|aim/i);if(!source||!t.mixer)return null;
+ const tracks=source.tracks.filter(track=>/(spine|chest|shoulder|arm|forearm|hand|wrist|clavicle)/i.test(track.name));
+ if(!tracks.length)return null;
+ const overlay=new THREE.AnimationClip('upper-body-fire',source.duration,tracks.map(track=>track.clone()));
+ THREE.AnimationUtils.makeClipAdditive(overlay,0,source);
+ const action=t.mixer.clipAction(overlay);action.setLoop(THREE.LoopRepeat);action.setEffectiveWeight(.82);return action;
+}
 function setBotAnimation(t,kind){
  if(!t.mixer||!t.characterClips?.length)return;
  const patterns={idle:/idle|stand|breath/i,walk:/walk/i,crouchWalk:/(crouch|crouched|low)[ _-]*(walk|move)|(walk|move)[ _-]*(crouch|crouched|low)/i,run:/run|sprint|jog/i,crouch:/crouch|kneel/i,jump:/jump|leap/i,fire:/fire|shoot|aim/i};
@@ -260,7 +277,7 @@ async function loadTeamCharacter(team){
    bodyHit.position.set(0,.91,0);bodyHit.userData.target=t;bodyHit.userData.isHead=false;t.group.add(bodyHit);
    const headHit=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    headHit.position.set(0,1.57,0);headHit.userData.target=t;headHit.userData.isHead=true;t.group.add(headHit);t.hitMeshes=[bodyHit,headHit];
-   t.model=model;t.modelRootX=model.position.x;t.modelRootZ=model.position.z;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;setBotAnimation(t,'idle');
+   t.model=model;t.modelRootX=model.position.x;t.modelRootZ=model.position.z;t.mixer=new THREE.AnimationMixer(model);t.characterClips=characterClips[team];t.activeAction=null;t.activeClip=null;t.botRifle=attachBotRifle(model);t.fireOverlay=makeUpperBodyFireAction(t);setBotAnimation(t,'idle');
   }
   console.info(team+' GLB character loaded',file,'clips:',characterClips[team].map(c=>c.name));
   return true;
@@ -854,6 +871,7 @@ function update(dt){
     }
     if(victim&&t.targetVisible){t.lastEnemyPosition=victim.group.position.clone();t.lastEnemySeen=now;}
     else if(isPlayer&&t.targetVisible){t.lastEnemyPosition=camera.position.clone();t.lastEnemySeen=now;}
+    if(t.fireOverlay){if(firingBurst&&t.targetVisible){if(!t.fireOverlay.isRunning())t.fireOverlay.reset().play();t.fireOverlay.setEffectiveWeight(.82);}else if(t.fireOverlay.isRunning())t.fireOverlay.fadeOut(.14);}
     if(t.targetVisible&&victimDistance<25&&firingBurst&&performance.now()>t.fireAt&&t.ammo>0){
      t.fireAt=performance.now()+300+Math.random()*180;sound('botShot');t.ammo=Math.max(0,(t.ammo||30)-1);if(t.ammo===0){t.ammo=30;t.reserve=Math.max(0,(t.reserve||60)-30);}
      if(t.botMuzzle){t.botMuzzle.visible=true;t.botMuzzleLight.intensity=3.8;setTimeout(()=>{if(t.botMuzzle){t.botMuzzle.visible=false;t.botMuzzleLight.intensity=0}},105)}
