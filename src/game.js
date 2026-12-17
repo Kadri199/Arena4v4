@@ -607,44 +607,62 @@ function botCanOccupy(x,z){
 function moveBotToward(t,gx,gz,speed,dt){
  const x=t.group.position.x,z=t.group.position.z,dx=gx-x,dz=gz-z,distance=Math.hypot(dx,dz);
  if(distance<.22){t.isMoving=false;return false;}
- const desired=Math.atan2(dx,dz);let best=null,bestCost=Infinity;
- // Do not demand a long clear corridor: narrow doorways and cover gaps must remain traversable.
- for(let i=-15;i<=15;i++){
-  const angle=desired+i*(Math.PI/36),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
-  for(let probe=.18;probe<=1.05;probe+=.14)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
-  if(!clear)continue;
-  const travel=Math.min(speed*dt,distance,.5),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
-  const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
-  const cost=remaining+Math.abs(i)*(speed*dt*.10)+turn*.07;
-  if(cost<bestCost){bestCost=cost;best={vx,vz,angle}}
+ const desired=Math.atan2(dx,dz),now=performance.now();
+ const goalChanged=!Number.isFinite(t.navGoalX)||Math.hypot(gx-t.navGoalX,gz-t.navGoalZ)>1.15;
+ let best=null;
+ // Reuse a short-lived heading between frames; only perform the expensive obstacle scan when needed.
+ if(!goalChanged&&now<(t.navRepathAt||0)&&Number.isFinite(t.navCachedAngle)){
+  const angle=t.navCachedAngle,vx=Math.sin(angle),vz=Math.cos(angle);
+  if(botCanOccupy(x+vx*.48,z+vz*.48))best={vx,vz,angle};
+  else t.navRepathAt=0;
+ }
+ if(!best&&now>=(t.navRetryAt||0)){
+  let bestCost=Infinity;
+  for(let i=-6;i<=6;i++){
+   const angle=desired+i*(Math.PI/36),vx=Math.sin(angle),vz=Math.cos(angle);let clear=true;
+   for(let probe=.22;probe<=.92;probe+=.22)if(!botCanOccupy(x+vx*probe,z+vz*probe)){clear=false;break}
+   if(!clear)continue;
+   const travel=Math.min(speed*.12,distance,.5),remaining=Math.hypot(gx-(x+vx*travel),gz-(z+vz*travel));
+   const turn=Math.abs(Math.atan2(Math.sin(angle-(t.navHeading??desired)),Math.cos(angle-(t.navHeading??desired))));
+   const cost=remaining+Math.abs(i)*.035+turn*.07;
+   if(cost<bestCost){bestCost=cost;best={vx,vz,angle};}
+  }
+  if(best){
+   t.navCachedAngle=best.angle;t.navGoalX=gx;t.navGoalZ=gz;t.navRepathAt=now+145;t.navRetryAt=0;
+  }else{
+   t.navRetryAt=now+120;
+  }
  }
  if(!best){
   t.navBlockedSince=(t.navBlockedSince||0)+dt;t.isMoving=false;
-  // Recover from corners: pick a nearby free waypoint that makes progress toward the goal.
-  if(t.navBlockedSince>.28){
+  if(t.navBlockedSince>.28&&now>=(t.navEscapeRetryAt||0)){
+   t.navEscapeRetryAt=now+180;
    let escape=null,escapeCost=Infinity;
-   for(let ring of [1.1,1.8,2.6,3.4]){
-    for(let j=0;j<48;j++){
-     const a=j*Math.PI/24,px=x+Math.sin(a)*ring,pz=z+Math.cos(a)*ring;
+   for(const ring of [1.25,2.5,3.5]){
+    for(let j=0;j<24;j++){
+     const a=j*Math.PI/12,px=x+Math.sin(a)*ring,pz=z+Math.cos(a)*ring;
      if(!botCanOccupy(px,pz))continue;
      const remaining=Math.hypot(gx-px,gz-pz),turn=Math.abs(Math.atan2(Math.sin(a-desired),Math.cos(a-desired)));
      const cost=remaining+turn*.9+ring*.08;
-     if(cost<escapeCost){escapeCost=cost;escape={x:px,z:pz,angle:a}}
+     if(cost<escapeCost){escapeCost=cost;escape={x:px,z:pz,angle:a};}
     }
     if(escape)break;
    }
    if(escape){
     const step=Math.min(speed*dt,.32,Math.hypot(escape.x-x,escape.z-z));
-    const ex=(escape.x-x),ez=(escape.z-z),len=Math.max(.001,Math.hypot(ex,ez));
+    const ex=escape.x-x,ez=escape.z-z,len=Math.max(.001,Math.hypot(ex,ez));
     t.group.position.x+=ex/len*step;t.group.position.z+=ez/len*step;
-    t.navHeading=escape.angle;t.group.rotation.y=Math.atan2(-ex,-ez);t.isMoving=step>.015;
-    return t.isMoving;
+    t.navHeading=escape.angle;t.navCachedAngle=escape.angle;t.navRepathAt=now+100;
+    t.isMoving=step>.015;return t.isMoving;
    }
   }
   return false;
  }
- t.navBlockedSince=0;t.navHeading=best.angle;t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;const travel=Math.min(speed*dt,distance,.5);
- t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;return true;
+ t.navBlockedSince=0;t.navRetryAt=0;t.navHeading=best.angle;
+ t.group.rotation.y=Math.atan2(-best.vx,-best.vz);t.isMoving=true;
+ const travel=Math.min(speed*dt,distance,.5);
+ t.group.position.x+=best.vx*travel;t.group.position.z+=best.vz*travel;
+ return true;
 }
 function lateralXFallback(t,strafe,vx,vz){return -vz*strafe*.9;}
 function lateralZFallback(t,strafe,vx,vz){return vx*strafe*.9;}
@@ -865,7 +883,7 @@ function update(dt){
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.025);update(dt);renderer.render(scene,camera)}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.0:1.35));renderer.setSize(innerWidth,innerHeight)});
 characterLoadPromise.then(ready=>{
  if(!ready){
   const p=$('loading')?.querySelector('p');if(p)p.textContent='PLAYER CHARACTER DOWNLOAD FAILED · CHECK CONNECTION AND RELOAD';
