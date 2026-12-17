@@ -151,3 +151,29 @@ html,body{width:100%;height:100%;min-width:0;max-width:100%;overflow:hidden}
 /* Reliable mobile movement stick: visible above the HUD and pointer-driven on touchscreens. */
 @media(max-width:900px),(hover:none){#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.mobile-controls{display:block!important;position:absolute;inset:0;z-index:30;pointer-events:none}.mobile-controls button{pointer-events:auto}.mobile-controls .joystick{display:grid!important;position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(88px + env(safe-area-inset-bottom));width:128px;height:128px;z-index:31;pointer-events:auto;touch-action:none;border:2px solid rgba(235,242,246,.72);border-radius:50%;background:radial-gradient(circle,rgba(70,91,105,.58),rgba(7,15,22,.72));box-shadow:0 0 0 5px rgba(255,255,255,.07),0 5px 22px #000b;place-items:center}.mobile-controls .joy-knob{display:block;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,rgba(222,232,238,.72),rgba(94,116,129,.78));border:2px solid rgba(255,255,255,.82);box-shadow:0 3px 12px #0009;pointer-events:none;transform:translate(0,0);will-change:transform}}
 @media(max-width:390px){.mobile-controls .joystick{width:112px;height:112px;bottom:calc(78px + env(safe-area-inset-bottom))}}
+
+
+/* Final touch HUD: clear two-thumb layout with an open look zone. */
+@media(max-width:900px),(hover:none){
+ .mobile-controls{z-index:40}
+ .mobile-controls .joystick{left:max(14px,env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:116px;height:116px}
+ .mobile-controls .mobile-always-run{position:absolute;left:max(25px,env(safe-area-inset-left));bottom:calc(151px + env(safe-area-inset-bottom));width:94px;height:34px;border:1px solid #77c995;color:#b8f2cb;background:rgba(13,42,30,.88);font-size:9px}
+ .mobile-controls .mobile-always-run.active{background:#28734b;border-color:#a7f0bd;box-shadow:0 0 15px #48c87988}
+ .mobile-controls .mobile-fire-left{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(205px + env(safe-area-inset-bottom));width:70px;height:58px;border-radius:12px;border:2px solid #e3b65d;background:rgba(190,135,48,.82);font-size:10px}
+ .mobile-controls .mobile-fire{right:max(18px,env(safe-area-inset-right));bottom:calc(43% + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%!important}
+ .mobile-controls .mobile-jump{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:calc(43% + env(safe-area-inset-bottom));width:52px;height:42px}
+ .mobile-controls .mobile-crouch{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:calc(43% - 5px + env(safe-area-inset-bottom));width:52px;height:40px}
+ .mobile-controls .mobile-reload{right:max(18px,env(safe-area-inset-right));bottom:calc(43% - 80px + env(safe-area-inset-bottom));width:48px;height:40px}
+ .mobile-controls .mobile-slide,.mobile-controls .mobile-interact{display:none!important}
+ .mobile-controls .mobile-aim{right:max(18px,env(safe-area-inset-right));bottom:calc(43% + 82px + env(safe-area-inset-bottom));width:48px;height:36px}
+ .mobile-controls .mobile-snipe{right:max(18px,env(safe-area-inset-right));bottom:calc(43% + 126px + env(safe-area-inset-bottom));width:48px;height:34px}
+ .mobile-controls .mobile-grenade{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:calc(43% - 54px + env(safe-area-inset-bottom));width:48px;height:38px}
+ .mobile-controls .mobile-switch{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:calc(43% - 99px + env(safe-area-inset-bottom));width:48px;height:34px}
+}
+@media(max-width:390px){
+ .mobile-controls .joystick{width:104px;height:104px}
+ .mobile-controls .mobile-fire-left{width:62px;height:52px;bottom:calc(190px + env(safe-area-inset-bottom))}
+ .mobile-controls .mobile-always-run{bottom:calc(142px + env(safe-area-inset-bottom));width:84px}
+ .mobile-controls .mobile-fire{width:60px;height:60px}
+ .mobile-controls .mobile-jump,.mobile-controls .mobile-crouch{right:calc(82px + env(safe-area-inset-right));width:46px}
+}
