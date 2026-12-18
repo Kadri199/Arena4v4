@@ -176,18 +176,21 @@ function viewArm(parent,a,b,r,material){
  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.04,delta.length()-r*2),4,8),material);
  m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());parent.add(m);return m;
 }
-function attachTwoHandGrip(parent,frontHandZ=-.34){
- viewArm(parent,[-.38,-.30,.10],[-.10,-.12,frontHandZ],.105,viewSleeve);
- viewArm(parent,[.39,-.31,.12],[.11,-.12,-.02],.105,viewSleeve);
- for(const p of [[-.10,-.12,frontHandZ],[.11,-.12,-.02]]){
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),viewGlove);hand.position.set(...p);parent.add(hand);
-  for(let finger=0;finger<3;finger++){
-   const f=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.055,3,6),viewGlove);
-   f.position.set(p[0]+(finger-1)*.025,p[1]-.055,p[2]-.025);f.rotation.x=.9;parent.add(f);
+function attachTwoHandGrip(parent,frontHandZ=-.22){
+ // Support hand wraps the forward handguard; firing hand stays on the rear pistol grip.
+ const gripPoints=[[-.015,-.015,frontHandZ],[.015,-.135,.105]];
+ viewArm(parent,[-.34,-.34,.18],gripPoints[0],.085,viewSleeve);
+ viewArm(parent,[.34,-.34,.20],gripPoints[1],.085,viewSleeve);
+ for(const p of gripPoints){
+  const hand=new THREE.Mesh(new THREE.BoxGeometry(.105,.105,.14),viewGlove);
+  hand.position.set(...p);hand.rotation.x=-.18;parent.add(hand);
+  for(let finger=0;finger<4;finger++){
+   const f=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.045,3,6),viewGlove);
+   f.position.set(p[0]+(finger-1.5)*.022,p[1]-.025,p[2]-.045);f.rotation.x=1.1;parent.add(f);
   }
  }
 }
-attachTwoHandGrip(weapon,-.34);
+attachTwoHandGrip(weapon,-.22);
 const muzzleFlash=new THREE.PointLight(0xffb65b,0,5);muzzleFlash.position.set(0,.02,-.78);weapon.add(muzzleFlash);
 const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.9}));flashMesh.rotation.x=-Math.PI/2;flashMesh.position.set(0,.02,-.76);flashMesh.visible=false;weapon.add(flashMesh);
 function addMuzzleEffect(parent,z){
@@ -347,7 +350,6 @@ const sightRaycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
 const keys={};let lootRequested=false;let yaw=0,pitch=0,ammo=30,reserve=120,health=100,kills=0,score=0,timeLeft=240;
 let running=false,paused=false,reloading=false,fireHeld=false,lastShot=0,recoil=0,damageFlash=0;
-let movingFireBlend=0;
 const velocity=new THREE.Vector3(),direction=new THREE.Vector3(),move=new THREE.Vector3();
 const toast=$('toast');
 function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1300)}
@@ -916,19 +918,8 @@ function update(dt){
   const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
  }
  recoil=THREE.MathUtils.lerp(recoil,0,Math.min(1,dt*11));
- // Dedicated two-hand braced firing pose while moving upright. Both hands stay
- // parented to the rifle, so their grip remains locked through movement and recoil.
- const movingAndFiring=running&&!paused&&fireHeld&&direction.lengthSq()>.02&&!isCrouching&&!isSliding&&selectedWeapon==='rifle';
- movingFireBlend=THREE.MathUtils.lerp(movingFireBlend,movingAndFiring?1:0,Math.min(1,dt*9));
- const stride=direction.lengthSq()>.02?1:0,phase=clock.elapsedTime*10.5;
- const fireSway=Math.sin(phase)*.012*movingFireBlend*stride;
- weapon.position.x=.43-.035*movingFireBlend+fireSway;
- weapon.position.y=-.20-.035*movingFireBlend-recoil*.4+Math.abs(Math.sin(phase))*.009*movingFireBlend*stride;
- weapon.position.z=-.50+.035*movingFireBlend+recoil;
- weapon.rotation.x=-.025-.045*movingFireBlend+recoil*.8;
- weapon.rotation.y=-.035+fireSway*.9;
- weapon.rotation.z=-.012*movingFireBlend+Math.sin(phase*.5)*.008*movingFireBlend*stride;
- sniperWeapon.position.y=(isAiming?-.14:-.20)-recoil*.22;sniperWeapon.position.z=(isAiming?-.40:-.54)+recoil*.5;
+ weapon.position.y=-.20-recoil*.4;weapon.position.z=-.50+recoil;sniperWeapon.position.y=(isAiming?-.14:-.20)-recoil*.22;sniperWeapon.position.z=(isAiming?-.40:-.54)+recoil*.5;
+ weapon.rotation.x=-.025+recoil*.8;
  if(grenadeHeld){heldGrenade.rotation.z=-.25+Math.sin(clock.elapsedTime*3)*.025;}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.025);update(dt);renderer.render(scene,camera)}
