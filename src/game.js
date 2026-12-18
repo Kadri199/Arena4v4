@@ -364,8 +364,8 @@ function unlockGameAudio(){
 }
 // Human-recorded male pain/death takes from HaelDB, OpenGameArt "Male Grunt/Yelling Sounds" (CC0 1.0).
 const voiceUrls={
- hit:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-1.wav','https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav'],
- death:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-death.wav'],
+ hit:['./assets/audio/wazareta-hit.mp3'],
+ death:['./assets/audio/wazareta-death.mp3'],
  respawn:['https://raw.githubusercontent.com/transitive-bullshit/ai-safety-doom/main/public/game/audio/player-pain-2.wav']
 };
 function playVoice(type){
