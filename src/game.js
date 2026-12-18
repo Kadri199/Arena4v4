@@ -362,7 +362,7 @@ function unlockGameAudio(){
   audioUnlocked=true;
  }catch(e){}
 }
-// Human-recorded male pain/death takes from HaelDB, OpenGameArt "Male Grunt/Yelling Sounds" (CC0 1.0).
+// Player-owned voice recordings: custom hit and death lines; respawn remains the original sound.
 const voiceUrls={
  hit:['./assets/audio/wazareta-hit.mp3'],
  death:['./assets/audio/wazareta-death.mp3'],
